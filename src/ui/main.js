@@ -175,7 +175,7 @@ function changed(done = true) { state.overlapOk = false; state.offOk = false; $(
 
 // ---------- side panel
 function renderPanel() {
-  $('loaded').hidden = state.entries.length === 0;
+  $('loaded').hidden = $('foot').hidden = $('advLoaded').hidden = state.entries.length === 0;
   $('drop').classList.toggle('small', state.entries.length > 0);
   const names = { in: 'inches', mm: 'millimeters', ft: 'feet', cm: 'centimeters', m: 'meters' };
 
@@ -190,7 +190,7 @@ function renderPanel() {
     const head = el('div', { class: 'part-head' });
     const name = el('button', { class: 'part-name', title: 'Select this part' }, entry.name);
     name.onclick = (ev) => selectPart(i, ev.shiftKey);
-    const more = el('button', { class: 'link small', 'aria-expanded': String(Boolean(entry.open)) }, entry.open ? 'less' : 'more');
+    const more = el('button', { class: 'mini', 'aria-expanded': String(Boolean(entry.open)) }, entry.open ? 'Hide' : 'Details');
     more.onclick = () => { entry.open = !entry.open; renderPanel(); };
     head.append(name, el('span', { class: 'part-size' }, `${fmt(size[0] / 25.4, 2)} × ${fmt(size[1] / 25.4, 2)} in`), more);
     row.append(head);
@@ -294,10 +294,10 @@ function renderSelection() {
     $('angle').value = Math.round(rot) % 360;
     if (document.activeElement !== $('angleBox')) $('angleBox').value = fmt(rot, 1);
   }
-  const note = nParts && sel.length ? 'The buttons above change every line of the selected parts.'
-    : sel.length && sel.some((x) => !x.p.closed) ? 'Open lines cannot be raster engraved, because there is no inside to fill.' : '';
-  $('selNote').textContent = note;
-  $('selNote').hidden = !note;
+  // always one line, so the cards below do not jump
+  $('selNote').textContent = nParts && sel.length ? 'Changes every line of these parts.'
+    : sel.length && sel.some((x) => !x.p.closed) ? 'Open lines cannot be raster engraved.'
+    : 'Hold Shift to pick more than one.';
   $('editBox').hidden = !state.editShapes;
   document.body.classList.toggle('editing', state.editShapes);
 }
@@ -411,6 +411,7 @@ function renderPreview() {
   const { w, h } = profile.bed, m = profile.margin;
   view.append(svgEl('rect', { class: 'bed', x: 0, y: 0, width: w, height: h }));
   view.append(svgEl('rect', { class: 'margin', x: m, y: m, width: w - 2 * m, height: h - 2 * m }));
+  view.append(svgEl('g', { id: 'ruler' }));
   const { off } = layoutProblems();
 
   state.entries.forEach((entry, i) => {
@@ -462,6 +463,7 @@ function sizeMarkers() {
   const view = $('view');
   const rect = view.getBoundingClientRect();
   const px = Math.max(viewBox.w / Math.max(rect.width, 1), viewBox.h / Math.max(rect.height, 1)); // mm per screen pixel
+  sizeRuler(px);
   for (const g of view.querySelectorAll('.marker')) {
     g.querySelector('circle').setAttribute('r', 9 * px);
     const t = g.querySelector('text');
@@ -472,6 +474,30 @@ function sizeMarkers() {
   }
 }
 
+// Inch marks along the top and left edges of the bed, redrawn so they stay the same size on screen.
+function sizeRuler(px) {
+  const layer = $('ruler');
+  if (!layer) return;
+  layer.textContent = '';
+  const inch = 25.4 / px; // screen pixels per inch
+  const every = [1, 2, 6, 12].find((n) => n * inch >= 26) || 24;
+  const minor = inch >= 80 ? 0.25 : inch >= 36 ? 0.5 : 1;
+  let d = '';
+  for (const [len, across] of [[profile.bed.w, false], [profile.bed.h, true]]) {
+    for (let i = 0; i * minor * 25.4 <= len + 1e-6; i++) {
+      const at = i * minor, mm = at * 25.4, whole = Number.isInteger(at);
+      const t = (whole ? (at % every === 0 ? 7 : 5) : 3) * px;
+      d += across ? `M${-t} ${mm}H0` : `M${mm} ${-t}V0`;
+      if (whole && at % every === 0 && (at > 0 || !across)) {
+        const label = svgEl('text', { class: 'rule', 'font-size': 11 * px, x: across ? -10 * px : mm, y: across ? mm + 4 * px : -10 * px, 'text-anchor': across ? 'end' : 'middle' });
+        label.textContent = at;
+        layer.append(label);
+      }
+    }
+  }
+  layer.append(svgEl('path', { class: 'rule', d }));
+}
+
 function applyViewBox() {
   $('view').setAttribute('viewBox', `${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`);
   sizeMarkers();
@@ -479,10 +505,11 @@ function applyViewBox() {
 
 function renderAll() { renderPanel(); renderPreview(); }
 
-function frame(x, y, w, h) {
+// corner: keep x, y at the top-left of the view and let the spare room fall to the right or below
+function frame(x, y, w, h, corner = false) {
   const rect = $('view').getBoundingClientRect();
   const aspect = rect.width / Math.max(rect.height, 1) || 1.6;
-  if (w / h < aspect) { const nw = h * aspect; x -= (nw - w) / 2; w = nw; } else { const nh = w / aspect; y -= (nh - h) / 2; h = nh; }
+  if (w / h < aspect) { const nw = h * aspect; if (!corner) x -= (nw - w) / 2; w = nw; } else { const nh = w / aspect; if (!corner) y -= (nh - h) / 2; h = nh; }
   viewBox = { x, y, w, h };
   applyViewBox();
 }
@@ -491,10 +518,10 @@ function fitParts() {
   const boxes = state.entries.map(boxOf);
   const x0 = Math.min(0, ...boxes.map((b) => b[0])), y0 = Math.min(0, ...boxes.map((b) => b[1]));
   const x1 = Math.max(...boxes.map((b) => b[2])), y1 = Math.max(...boxes.map((b) => b[3]));
-  const pad = Math.max(x1 - x0, y1 - y0) * 0.1 + 4;
-  frame(x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad);
+  const pad = Math.max(x1 - x0, y1 - y0) * 0.06 + 8;
+  frame(x0 - pad, y0 - pad, x1 - x0 + 2 * pad, y1 - y0 + 2 * pad, true);
 }
-function fitBed() { frame(-10, -10, profile.bed.w + 20, profile.bed.h + 20); }
+function fitBed() { frame(-18, -18, profile.bed.w + 36, profile.bed.h + 36); }
 function zoomTo(pt, halfMm) { frame(pt[0] - halfMm, pt[1] - halfMm, 2 * halfMm, 2 * halfMm); }
 
 // ---------- selecting, moving, zooming
@@ -777,7 +804,9 @@ function showHowTo(kind) {
     : ['Open the SVG on the laser computer in your drawing program (Inkscape, Illustrator, CorelDRAW). Do not move or resize anything.', 'Choose Print and pick the laser as the printer.', 'Print, then set the material in the laser software as usual.'];
   const box = $('howto');
   box.textContent = '';
-  box.append(el('b', {}, 'Saved. At the laser:'));
+  const hide = el('button', { class: 'link hide' }, 'Hide');
+  hide.onclick = () => { box.hidden = true; };
+  box.append(hide, el('b', {}, 'Saved. At the laser:'));
   const ol = el('ol');
   steps.forEach((s) => ol.append(el('li', {}, s)));
   box.append(ol, el('p', { class: 'hint' }, `Made for a ${bedText()} laser bed. Parts land on the bed exactly where the preview shows them, measured from the top-left corner.`));

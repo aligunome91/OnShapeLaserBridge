@@ -49,6 +49,7 @@
 </header>
 <main>
   <aside>
+    <div class="side-scroll">
     <section id="drop" class="drop" tabindex="0" role="button" aria-label="Choose files">
       <strong>Drop files here</strong>
       <span>DXF, SVG, or PDF drawings, and PNG or JPEG pictures. Click to choose.</span>
@@ -64,44 +65,56 @@
     <div id="loaded" hidden>
       <section class="card" id="selCard">
         <h2 id="selTitle">Click a line to choose what the laser does</h2>
-        <div class="row" id="opButtons">
+        <div id="opButtons">
           <button data-op="cut"><span class="swatch cut"></span>Vector cut <kbd>C</kbd></button>
           <button data-op="score"><span class="swatch score"></span>Vector engrave <kbd>V</kbd></button>
           <button data-op="engrave"><span class="swatch engrave"></span>Raster engrave <kbd>B</kbd></button>
           <span id="extraOps" class="extra-ops"></span>
           <button data-op="ignore"><span class="swatch ignore"></span>Skip <kbd>X</kbd></button>
-          <button data-op="auto">Reset</button>
+          <button data-op="auto" class="link reset">Reset</button>
         </div>
+        <p id="selNote" class="hint"></p>
         <div id="edgeRow" hidden>
           <div class="inline-row"><label class="sub" for="shade">Darkness</label><input id="shade" type="range" min="10" max="100" step="5"><b class="sub" id="shadeValue">100%</b></div>
-          <p class="sub">Line around the raster engraving, for a cleaner edge:</p>
-          <div class="row" id="edgeButtons">
-            <button data-edge="none">No line</button>
-            <button data-edge="score"><span class="swatch score"></span>Vector engrave</button>
-            <button data-edge="cut"><span class="swatch cut"></span>Vector cut</button>
+          <div class="inline-row" title="A line around the raster engraving gives it a cleaner edge.">
+            <span class="sub">Edge line</span>
+            <div class="seg" id="edgeButtons">
+              <button data-edge="none">None</button>
+              <button data-edge="score"><span class="swatch score"></span>Engrave</button>
+              <button data-edge="cut"><span class="swatch cut"></span>Cut</button>
+            </div>
           </div>
         </div>
-        <p id="selNote" class="hint" hidden></p>
-        <div id="partButtons" hidden>
-          <div class="inline-row">
-            <label for="angleBox" class="sub">Turn</label>
-            <input id="angle" type="range" min="0" max="359" step="1" aria-label="Angle">
-            <input id="angleBox" type="number" min="0" max="359.9" step="0.1" aria-label="Angle in degrees"><span class="sub">°</span>
-          </div>
-          <div id="imageBox" hidden>
-            <div class="inline-row"><label class="sub" for="imgWidth">Picture width</label><input id="imgWidth" type="number" min="0.1" step="0.05"><span class="sub">in</span>
-              <label class="sub"><input type="checkbox" id="imgInvert"> Invert</label></div>
-            <div class="inline-row"><label class="sub" for="imgBright">Brightness</label><input id="imgBright" type="range" min="-50" max="50" step="1"></div>
-            <div class="inline-row"><label class="sub" for="imgContrast">Contrast</label><input id="imgContrast" type="range" min="-50" max="90" step="1"></div>
-            <div class="inline-row"><label class="sub" for="imgLevels">Shades</label>
-              <select id="imgLevels"><option value="0">Smooth (photo)</option><option value="2">2: black and white</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></div>
-          </div>
-          <div class="row">
-            <button id="rotateBack">90° left</button>
-            <button id="rotate">90° right <kbd>R</kbd></button>
-            <button id="remove">Remove</button>
-          </div>
+        <div id="imageBox" hidden>
+          <div class="inline-row"><label class="sub" for="imgWidth">Picture width</label><input id="imgWidth" type="number" min="0.1" step="0.05"><span class="sub">in</span>
+            <label class="sub"><input type="checkbox" id="imgInvert"> Invert</label></div>
+          <div class="inline-row"><label class="sub" for="imgBright">Brightness</label><input id="imgBright" type="range" min="-50" max="50" step="1"></div>
+          <div class="inline-row"><label class="sub" for="imgContrast">Contrast</label><input id="imgContrast" type="range" min="-50" max="90" step="1"></div>
+          <div class="inline-row"><label class="sub" for="imgLevels">Shades</label>
+            <select id="imgLevels"><option value="0">Smooth (photo)</option><option value="2">2: black and white</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></div>
         </div>
+      </section>
+
+      <section id="gapsCard" class="card warn" hidden>
+        <h2>Gaps to check</h2>
+        <p>These lines almost meet. A shape with a gap cannot be cut out.</p>
+        <ul id="gaps" class="gaps"></ul>
+      </section>
+
+      <details id="partsBox" class="card" open>
+        <summary id="partsTitle">Parts on the bed</summary>
+        <div id="parts"></div>
+      </details>
+    </div>
+
+    <details class="card" id="advanced">
+      <summary>Advanced</summary>
+      <div id="advLoaded" hidden>
+        <div class="inline-row">
+          <label for="tol" class="sub">Join ends within <b id="tolValue"></b></label>
+          <input id="tol" type="range" min="0" max="1" step="0.005">
+        </div>
+        <p class="hint">Line ends closer than this are joined automatically. Leave it alone unless shapes that should be closed show up as open.</p>
         <label class="check edit"><input type="checkbox" id="editShapes"> Move shapes inside a part</label>
         <div id="editBox" hidden>
           <p class="hint">On: dragging a line moves that shape within its part (arrow keys nudge it). This changes the part from what was drawn in Onshape. Turn it off when done.</p>
@@ -114,63 +127,61 @@
           </div>
           <div class="row"><button id="moveReset">Put shapes back</button></div>
         </div>
-      </section>
-
-      <details id="partsBox" class="card" open>
-        <summary id="partsTitle">Parts on the bed</summary>
-        <div id="parts"></div>
-      </details>
-
-      <section id="gapsCard" class="card warn" hidden>
-        <h2>Gaps to check</h2>
-        <p>These lines almost meet. A shape with a gap cannot be cut out.</p>
-        <ul id="gaps" class="gaps"></ul>
-      </section>
-
-      <section class="card inline-row" title="Ends closer than this are joined automatically. Leave it alone unless shapes that should be closed show up as open. Gaps up to 0.5 mm are pointed out so you can decide.">
-        <label for="tol" class="sub">Join ends within <b id="tolValue"></b></label>
-        <input id="tol" type="range" min="0" max="1" step="0.005">
-      </section>
-
-      <section class="card">
-        <div class="inline-row">
-          <h2>Download</h2>
-          <button id="savePdf" class="primary">PDF</button>
-          <button id="saveSvg">SVG</button>
+      </div>
+      <details class="testcard">
+        <summary>Laser test card</summary>
+        <p class="hint">A 6 × 4 in card to cut once per laser or material. It lands 5 mm from the top-left of the bed.</p>
+        <div class="row">
+          <button id="zeroPdf">PDF</button>
+          <button id="zeroSvg">SVG</button>
         </div>
-        <p id="blocked" class="blocked" hidden></p>
-        <label id="offBox" class="check" hidden><input type="checkbox" id="offOk"> <span id="offText"></span></label>
-        <label id="overlapBox" class="check" hidden><input type="checkbox" id="overlapOk"> <span id="overlapText"></span></label>
-        <div id="howto" class="howto" hidden></div>
-      </section>
+        <ul class="guide">
+          <li><b>Rulers:</b> hold a real ruler to them. They must match in both inches and mm. The fine marks are only at the start.</li>
+          <li><b>1 in square:</b> measure the piece that falls out. 1.000 minus your measurement is the kerf.</li>
+          <li><b>Fit test:</b> push the KEY into each slot. The number under the snug one is how many thousandths to take off a slot for a press fit.</li>
+          <li><b>% black and smooth ramp:</b> how this laser turns greys into dots or power. Pick shades you can tell apart.</li>
+          <li><b>Bars 1 to .1 mm:</b> the thinnest engraved detail that survives.</li>
+          <li><b>Width 0, 1, 3.5:</b> which line widths the laser software treats as lines.</li>
+          <li><b>A and B:</b> watch which square cuts first. In A the inner square is first in the file, in B the outer. If the inner goes first in both, the software sorts for you.</li>
+          <li><b>Circle, ring, wave:</b> outline lands on the engraving, ring centre stays clear, curves are smooth.</li>
+        </ul>
+      </details>
+    </details>
     </div>
 
-    <details class="card">
-      <summary>Laser test card</summary>
-      <p class="hint">A 6 × 4 in card to cut once per laser or material. It lands 5 mm from the top-left of the bed.</p>
-      <div class="row">
-        <button id="zeroPdf">PDF</button>
-        <button id="zeroSvg">SVG</button>
+    <section id="foot" class="side-foot" hidden>
+      <div id="howto" class="howto" hidden></div>
+      <p id="blocked" class="blocked" hidden></p>
+      <label id="offBox" class="check" hidden><input type="checkbox" id="offOk"> <span id="offText"></span></label>
+      <label id="overlapBox" class="check" hidden><input type="checkbox" id="overlapOk"> <span id="overlapText"></span></label>
+      <div class="inline-row">
+        <h2>Download</h2>
+        <button id="savePdf" class="primary">PDF</button>
+        <button id="saveSvg">SVG</button>
       </div>
-      <ul class="guide">
-        <li><b>Rulers:</b> hold a real ruler to them. They must match in both inches and mm. The fine marks are only at the start.</li>
-        <li><b>1 in square:</b> measure the piece that falls out. 1.000 minus your measurement is the kerf.</li>
-        <li><b>Fit test:</b> push the KEY into each slot. The number under the snug one is how many thousandths to take off a slot for a press fit.</li>
-        <li><b>% black and smooth ramp:</b> how this laser turns greys into dots or power. Pick shades you can tell apart.</li>
-        <li><b>Bars 1 to .1 mm:</b> the thinnest engraved detail that survives.</li>
-        <li><b>Width 0, 1, 3.5:</b> which line widths the laser software treats as lines.</li>
-        <li><b>A and B:</b> watch which square cuts first. In A the inner square is first in the file, in B the outer. If the inner goes first in both, the software sorts for you.</li>
-        <li><b>Circle, ring, wave:</b> outline lands on the engraving, ring centre stays clear, curves are smooth.</li>
-      </ul>
-    </details>
+    </section>
   </aside>
 
   <section class="stage">
     <div class="toolbar">
-      <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
-      <button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
-      <button id="fit">Fit parts</button>
-      <button id="fitBed">Whole bed</button>
+      <div class="seg">
+        <button id="undo" title="Undo (Ctrl+Z)">Undo</button>
+        <button id="redo" title="Redo (Ctrl+Shift+Z)">Redo</button>
+      </div>
+      <div class="seg">
+        <button id="fit">Fit parts</button>
+        <button id="fitBed">Whole bed</button>
+      </div>
+      <div id="partButtons" class="parttools" hidden>
+        <label for="angleBox" class="sub">Turn</label>
+        <input id="angle" type="range" min="0" max="359" step="1" aria-label="Angle">
+        <input id="angleBox" type="number" min="0" max="359.9" step="0.1" aria-label="Angle in degrees"><span class="sub">°</span>
+        <div class="seg">
+          <button id="rotateBack" title="Turn 90° left">90° left</button>
+          <button id="rotate" title="Turn 90° right (R)">90° right</button>
+        </div>
+        <button id="remove" class="danger" title="Remove the selected parts (Delete)">Remove</button>
+      </div>
       <span class="spacer"></span>
       <details class="help">
         <summary>Mouse and keys</summary>
