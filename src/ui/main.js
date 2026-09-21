@@ -1,8 +1,4 @@
 import { readVectorFile, processPart, opsFromHints, parseOp, makeOp } from '../core/process.js';
-
-// The page exactly as it was delivered, captured before anything is drawn into it, so the
-// tool can save a copy of itself with someone's settings built in.
-const PRISTINE = document.documentElement.outerHTML;
 import { buildJob, partTransform, placedSize, stackedLines, greyFor, DEFAULT_PROFILE } from '../core/job.js';
 import { applyT } from '../core/geom.js';
 import { writePdf } from '../core/pdf.js';
@@ -10,14 +6,27 @@ import { writeSvg, subToD } from '../core/svg.js';
 import { stepZeroObjects } from '../core/stepzero.js';
 import { IMAGE_TYPES, DEFAULT_LOOK, loadImage, renderImage, deflate } from './images.js';
 
-const VERSION = '1.0';
+// The page exactly as it was delivered, captured before anything is drawn into it, so the
+// tool can save a copy of itself with someone's settings built in.
+const PRISTINE = document.documentElement.outerHTML;
+
+const VERSION = '1.1';
+const MM_PER_INCH = 25.4; // everything inside LaserBridge is in millimetres; the page talks in inches
 // The laser setup in use. The bed size can be changed from the header and is remembered on this computer.
 const profile = { ...DEFAULT_PROFILE, bed: { ...DEFAULT_PROFILE.bed } };
-const bedText = () => `${fmt(profile.bed.w / 25.4, 2)} × ${fmt(profile.bed.h / 25.4, 2)} in`;
+const bedText = () => `${fmt(profile.bed.w / MM_PER_INCH, 2)} × ${fmt(profile.bed.h / MM_PER_INCH, 2)} in`;
 const $ = (id) => document.getElementById(id);
 const SVGNS = 'http://www.w3.org/2000/svg';
 const OP_NAMES = { cut: 'Vector cut', score: 'Vector engrave', engrave: 'Raster engrave', ignore: 'Skip', hole: 'Inside edge of a raster engraving' };
-const opName = (op) => { const o = parseOp(op); if (o.base.startsWith('pen-')) return (extraFor(o.base) || { name: 'Vector engrave' }).name; return o.base !== 'engrave' ? OP_NAMES[o.base] : `Raster engrave${o.shade < 100 ? ` ${o.shade}%` : ''}${o.edge ? ` with vector ${o.edge === 'cut' ? 'cut' : 'engraved'} edge` : ''}`; };
+// What a line is set to, in words: "Vector cut", "Raster engrave 40% with vector cut edge", or a shop's own line type.
+function opName(op) {
+  const { base, shade, edge } = parseOp(op);
+  if (base.startsWith('pen-')) return (extraFor(base) || { name: 'Vector engrave' }).name;
+  if (base !== 'engrave') return OP_NAMES[base];
+  const darkness = shade < 100 ? ` ${shade}%` : '';
+  const edgeText = edge ? ` with vector ${edge === 'cut' ? 'cut' : 'engraved'} edge` : '';
+  return `Raster engrave${darkness}${edgeText}`;
+}
 
 // Colours are exact RGB values, typed or picked by whoever sets up the laser. (Old settings files named
 // colours; NAMED_PENS reads those.)
@@ -28,6 +37,7 @@ const BUILT_IN = { bed: [24, 12], cut: [255, 0, 0], score: [0, 0, 255], defaultU
 // X C V B sit side by side on the bottom row under the left hand: skip, vector cut, vector engrave, raster engrave (B for black).
 const OP_KEYS = { x: 'ignore', c: 'cut', v: 'score', b: 'engrave' };
 const RESERVED_KEYS = new Set([...Object.keys(OP_KEYS), 'r']);
+const MAX_EXTRAS = 6;
 const KEY_CHOICES = [...'123456789abcdefghijklmnopqrstuvwxyz'].filter((k) => !RESERVED_KEYS.has(k));
 const extraFor = (op) => settings.extras.find((x) => `pen-${x.id}` === op);
 const css = (rgb) => `rgb(${rgb.join(',')})`;
@@ -43,16 +53,18 @@ function parseRgb(text) {
 const asRgb = (v) => (Array.isArray(v) ? (v.length === 3 && v.every((c) => Number.isInteger(c) && c >= 0 && c <= 255) ? v.slice() : null) : NAMED_PENS[v] ? NAMED_PENS[v].slice() : null);
 const settings = { ...BUILT_IN };
 
-// entry: { name, file, unit, links, dismissed, ops, part, pos, rot }
+// entry: one part on the bed. { name, file, unit, links, dismissed, ops, moves, pos, rot, open, img, part }
+// file is what was read from disk and never changes; part is worked out from file plus the choices (see process).
 // Selection is either lines (selPaths, keys "part index:path id") or whole parts (selParts, indexes).
 const state = { entries: [], tol: profile.tolerance, selPaths: new Set(), selParts: new Set(), overlapOk: false, offOk: false, partsOpen: true, clipboard: [], editShapes: false };
 let viewBox = { x: 0, y: 0, w: profile.bed.w, h: profile.bed.h };
 
 // ---------- helpers
 const fmt = (v, d) => v.toFixed(d).replace(/\.?0+$/, '') || '0';
-const sizeText = (mm) => `${fmt(mm[0] / 25.4, 3)} × ${fmt(mm[1] / 25.4, 3)} in   (${fmt(mm[0], 2)} × ${fmt(mm[1], 2)} mm)`;
+const sizeText = (mm) => `${fmt(mm[0] / MM_PER_INCH, 3)} × ${fmt(mm[1] / MM_PER_INCH, 3)} in   (${fmt(mm[0], 2)} × ${fmt(mm[1], 2)} mm)`;
 const tolFromSlider = (v) => 10 ** (-3 + v * 2); // 0.001 to 0.1 mm
 const sliderFromTol = (t) => (Math.log10(t) + 3) / 2;
+function showTolerance() { $('tol').value = sliderFromTol(state.tol); $('tolValue').textContent = `${fmt(state.tol, 3)} mm`; }
 const today = () => { const d = new Date(), z = (n) => String(n).padStart(2, '0'); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`; };
 const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
 const pathKey = (i, id) => `${i}:${id}`;
@@ -77,6 +89,23 @@ function svgEl(tag, attrs = {}) {
 }
 
 // ---------- parts
+function newEntry(filename, file, unit, extra = {}) {
+  return { name: filename.replace(/\.[a-z0-9]+$/i, ''), file, unit, links: [], dismissed: new Set(), ops: {}, moves: {}, pos: [0, 0], rot: 0, ...extra }; // rot in degrees, clockwise
+}
+
+// Everything a student has chosen for a part, copied deeply so the undo history and the clipboard
+// never share arrays with the part on the bed. dismissed comes out as an array so copies can be compared as JSON.
+const copyChoices = (e) => ({
+  name: e.name, file: e.file, unit: e.unit,
+  links: e.links.map((l) => l.slice()),
+  dismissed: [...e.dismissed],
+  ops: { ...e.ops },
+  moves: Object.fromEntries(Object.entries(e.moves).map(([id, v]) => [id, v.slice()])),
+  pos: e.pos.slice(), rot: e.rot, open: e.open,
+  img: e.img && { widthMm: e.img.widthMm, look: { ...e.img.look } },
+});
+const entryFrom = (copy) => ({ ...copyChoices(copy), dismissed: new Set(copy.dismissed) });
+
 function process(entry) {
   if (entry.file.kind === 'image') {
     const f = entry.file, w = entry.img.widthMm, h = (w * f.hPx) / f.wPx;
@@ -105,8 +134,8 @@ async function openFiles(files) {
       if (/\.json$/i.test(f.name)) { loadSettingsText(await f.text(), f.name); continue; }
       if (IMAGE_TYPES.test(f.name) || /^image\/(png|jpeg|gif|webp|bmp)/.test(f.type)) {
         const file = await loadImage(f);
-        const widthMm = Math.min(101.6, (profile.bed.h - 2 * profile.margin) * (file.wPx / file.hPx)); // 4 in wide unless that is taller than the bed
-        const entry = { name: f.name.replace(/\.[a-z0-9]+$/i, ''), file, unit: 'mm', links: [], dismissed: new Set(), ops: {}, moves: {}, pos: [0, 0], rot: 0, img: { widthMm, look: { ...DEFAULT_LOOK } } };
+        const widthMm = Math.min(4 * MM_PER_INCH, (profile.bed.h - 2 * profile.margin) * (file.wPx / file.hPx)); // 4 in wide unless that is taller than the bed
+        const entry = newEntry(f.name, file, 'mm', { img: { widthMm, look: { ...DEFAULT_LOOK } } });
         process(entry);
         entry.pos = nextSpot(placedSize(entry.part, 0));
         state.entries.push(entry);
@@ -114,7 +143,7 @@ async function openFiles(files) {
       }
       const file = await readVectorFile(f.name, await f.arrayBuffer(), { defaultUnit: profile.defaultUnit });
       if (!file.rawPrims.length) throw new Error(file.kind === 'pdf' ? 'No drawn lines were found in it. If it has several pages or placed artwork, save it as SVG instead.' : 'No lines, arcs, or curves were found in it.');
-      const entry = { name: f.name.replace(/\.[a-z0-9]+$/i, ''), file, unit: file.units.unit, links: [], dismissed: new Set(), ops: {}, moves: {}, pos: [0, 0], rot: 0 }; // rot in degrees, clockwise
+      const entry = newEntry(f.name, file, file.units.unit);
       process(entry);
       if (file.hints) { entry.ops = opsFromHints(file, entry.part); process(entry); } // colours in the file: red = cut, blue = score, dark fill = engrave
       entry.pos = nextSpot(placedSize(entry.part, 0));
@@ -136,8 +165,7 @@ const history = { list: [], at: -1 };
 const takeSnapshot = () => ({
   tol: state.tol,
   entries: state.entries.map((e) => ({
-    name: e.name, file: e.file, unit: e.unit, links: e.links.map((l) => l.slice()), dismissed: [...e.dismissed], ops: { ...e.ops },
-    moves: Object.fromEntries(Object.entries(e.moves).map(([k, v]) => [k, v.slice()])), pos: e.pos.slice(), rot: e.rot, open: e.open, img: e.img && { widthMm: e.img.widthMm, look: { ...e.img.look } },
+    ...copyChoices(e),
     layersOn: Object.fromEntries(Object.entries(e.file.layers).map(([k, v]) => [k, v.on])),
   })),
 });
@@ -153,16 +181,15 @@ function commit() {
 }
 function restore(snap) {
   state.tol = snap.tol;
-  $('tol').value = sliderFromTol(state.tol);
-  $('tolValue').textContent = `${fmt(state.tol, 3)} mm`;
+  showTolerance();
   state.entries = snap.entries.map((e) => {
     for (const [k, on] of Object.entries(e.layersOn)) e.file.layers[k].on = on;
-    const entry = { name: e.name, file: e.file, unit: e.unit, links: e.links.map((l) => l.slice()), dismissed: new Set(e.dismissed), ops: { ...e.ops }, moves: Object.fromEntries(Object.entries(e.moves).map(([k, v]) => [k, v.slice()])), pos: e.pos.slice(), rot: e.rot, open: e.open, img: e.img && { widthMm: e.img.widthMm, look: { ...e.img.look } } };
+    const entry = entryFrom(e);
     process(entry);
     return entry;
   });
   clearSelection();
-  state.overlapOk = false; state.offOk = false; $('howto').hidden = true;
+  resetConfirmations();
   renderAll();
   renderHistoryButtons();
 }
@@ -170,83 +197,94 @@ function undo() { if (history.at > 0) restore(history.list[--history.at]); }
 function redo() { if (history.at < history.list.length - 1) restore(history.list[++history.at]); }
 function renderHistoryButtons() { $('undo').disabled = history.at <= 0; $('redo').disabled = history.at >= history.list.length - 1; }
 
+// Any change withdraws the "I checked" ticks and the after-download steps: they were about the old layout.
+function resetConfirmations() { state.overlapOk = false; state.offOk = false; $('howto').hidden = true; }
+
 // Call after every change the student makes. Pass false while a slider is still being dragged.
-function changed(done = true) { state.overlapOk = false; state.offOk = false; $('howto').hidden = true; if (done) commit(); }
+function changed(done = true) { resetConfirmations(); if (done) commit(); }
+function changedAndRender() { changed(); renderAll(); }
 
 // ---------- side panel
+const UNIT_NAMES = { in: 'inches', mm: 'millimeters', ft: 'feet', cm: 'centimeters', m: 'meters' };
+
 function renderPanel() {
-  $('loaded').hidden = $('foot').hidden = $('advLoaded').hidden = state.entries.length === 0;
-  $('drop').classList.toggle('small', state.entries.length > 0);
-  const names = { in: 'inches', mm: 'millimeters', ft: 'feet', cm: 'centimeters', m: 'meters' };
+  const loaded = state.entries.length > 0;
+  $('loaded').hidden = $('foot').hidden = $('advLoaded').hidden = !loaded;
+  $('drop').classList.toggle('small', loaded);
 
   $('partsBox').open = state.partsOpen;
   $('partsTitle').textContent = `Parts on the bed (${state.entries.length})`;
-  const parts = $('parts');
-  parts.textContent = '';
-  state.entries.forEach((entry, i) => {
-    const { part, file } = entry;
-    const size = placedSize(part, entry.rot);
-    const row = el('div', { class: `part-row${state.selParts.has(i) ? ' selected' : ''}` });
-    const head = el('div', { class: 'part-head' });
-    const name = el('button', { class: 'part-name', title: 'Select this part' }, entry.name);
-    name.onclick = (ev) => selectPart(i, ev.shiftKey);
-    const more = el('button', { class: 'mini', 'aria-expanded': String(Boolean(entry.open)) }, entry.open ? 'Hide' : 'Details');
-    more.onclick = () => { entry.open = !entry.open; renderPanel(); };
-    head.append(name, el('span', { class: 'part-size' }, `${fmt(size[0] / 25.4, 2)} × ${fmt(size[1] / 25.4, 2)} in`), more);
-    row.append(head);
-
-    if (entry.open) {
-      const body = el('div', { class: 'part-body' });
-      body.append(el('p', {}, sizeText(size)));
-      if (file.kind === 'image') body.append(el('p', { class: 'hint' }, `Picture, ${file.wPx} × ${file.hPx} pixels (${Math.round(file.wPx / (entry.img.widthMm / 25.4))} per inch). Engraved as a raster. Select it to change its size and look.`));
-      else if (!file.fixedUnits) {
-        const other = entry.unit === 'in' ? 'mm' : 'in';
-        const unitLine = el('p', { class: 'hint' }, `Read as ${names[entry.unit]}. Size wrong? `);
-        const sw = el('button', { class: 'link' }, `Switch to ${names[other]}`);
-        sw.onclick = () => { entry.unit = other; entry.links = []; entry.dismissed.clear(); clearSelection(); process(entry); changed(); renderAll(); };
-        unitLine.append(sw, '.');
-        body.append(unitLine);
-      } else body.append(el('p', { class: 'hint' }, `Size taken from the ${file.kind.toUpperCase()} file. Red lines were set to Vector cut, blue to Vector engrave, dark fills to Raster engrave.`));
-
-      const tally = {};
-      for (const p of part.paths) {
-        if (p.fill) tally['raster engrave'] = (tally['raster engrave'] || 0) + 1;
-        if (p.line && p.op !== 'hole') { const k = opName(p.line).toLowerCase(); tally[k] = (tally[k] || 0) + 1; }
-        if (p.op === 'ignore') tally.skip = (tally.skip || 0) + 1;
-      }
-      body.append(el('p', { class: 'counts' }, Object.keys(tally).filter((k) => tally[k]).map((k) => `${tally[k]} ${k}`).join(' · ')));
-
-      const notes = el('ul', { class: 'notices' });
-      const note = (t) => notes.append(el('li', {}, t));
-      if (part.duplicatesRemoved) note(`Removed ${plural(part.duplicatesRemoved, 'line', 'lines')} stacked on top of other lines, so the laser does not pass twice.`);
-      if (part.bridges) note(`Joined ${plural(part.bridges, 'small gap', 'small gaps')} with a short straight line.`);
-      if (part.junctions.length) note(`${plural(part.junctions.length, 'place', 'places')} where three or more lines meet. Those shapes may show as open.`);
-      const ignored = Object.entries(file.ignored);
-      if (ignored.length) note(`Left out (not geometry): ${ignored.map(([t, n]) => `${n} ${t}`).join(', ')}.`);
-      const layerNames = Object.keys(file.layers);
-      if (layerNames.some((n) => !file.layers[n].on)) note(`Left out layers: ${layerNames.filter((n) => !file.layers[n].on).map((n) => `${n} (${file.layers[n].count})`).join(', ')}.`);
-      if (notes.children.length) body.append(notes);
-
-      if (layerNames.length > 1) {
-        const det = el('details'), box = el('div', { class: 'layers' });
-        det.append(el('summary', {}, 'Layers in this file'), box);
-        for (const n of layerNames) {
-          const lab = el('label'), cb = el('input', { type: 'checkbox' });
-          cb.checked = file.layers[n].on;
-          cb.onchange = () => { file.layers[n].on = cb.checked; entry.links = []; entry.dismissed.clear(); clearSelection(); process(entry); changed(); renderAll(); };
-          lab.append(cb, ` ${n} (${file.layers[n].count})`);
-          box.append(lab);
-        }
-        body.append(det);
-      }
-      row.append(body);
-    }
-    parts.append(row);
-  });
+  $('parts').replaceChildren(...state.entries.map(partRow));
 
   renderSelection();
   renderGaps();
   renderExportGate();
+}
+
+// One line of the parts list: name, size, and a Details link that unfolds partDetails.
+function partRow(entry, i) {
+  const size = placedSize(entry.part, entry.rot);
+  const row = el('div', { class: `part-row${state.selParts.has(i) ? ' selected' : ''}` });
+  const head = el('div', { class: 'part-head' });
+  const name = el('button', { class: 'part-name', title: 'Select this part' }, entry.name);
+  name.onclick = (ev) => selectPart(i, ev.shiftKey);
+  const more = el('button', { class: 'mini', 'aria-expanded': String(Boolean(entry.open)) }, entry.open ? 'Hide' : 'Details');
+  more.onclick = () => { entry.open = !entry.open; renderPanel(); };
+  head.append(name, el('span', { class: 'part-size' }, `${fmt(size[0] / MM_PER_INCH, 2)} × ${fmt(size[1] / MM_PER_INCH, 2)} in`), more);
+  row.append(head);
+  if (entry.open) row.append(partDetails(entry, size));
+  return row;
+}
+
+// What LaserBridge read from the file and what it did to it: exact size, units, line counts, clean-up notes, layers.
+function partDetails(entry, size) {
+  const { part, file } = entry;
+  // changing units or layers starts the part over: gap decisions no longer apply
+  const reread = () => { entry.links = []; entry.dismissed.clear(); clearSelection(); process(entry); changedAndRender(); };
+  const body = el('div', { class: 'part-body' });
+  body.append(el('p', {}, sizeText(size)));
+  if (file.kind === 'image') body.append(el('p', { class: 'hint' }, `Picture, ${file.wPx} × ${file.hPx} pixels (${Math.round(file.wPx / (entry.img.widthMm / MM_PER_INCH))} per inch). Engraved as a raster. Select it to change its size and look.`));
+  else if (!file.fixedUnits) {
+    const other = entry.unit === 'in' ? 'mm' : 'in';
+    const unitLine = el('p', { class: 'hint' }, `Read as ${UNIT_NAMES[entry.unit]}. Size wrong? `);
+    const sw = el('button', { class: 'link' }, `Switch to ${UNIT_NAMES[other]}`);
+    sw.onclick = () => { entry.unit = other; reread(); };
+    unitLine.append(sw, '.');
+    body.append(unitLine);
+  } else body.append(el('p', { class: 'hint' }, `Size taken from the ${file.kind.toUpperCase()} file. Red lines were set to Vector cut, blue to Vector engrave, dark fills to Raster engrave.`));
+
+  const tally = {};
+  for (const p of part.paths) {
+    if (p.fill) tally['raster engrave'] = (tally['raster engrave'] || 0) + 1;
+    if (p.line && p.op !== 'hole') { const k = opName(p.line).toLowerCase(); tally[k] = (tally[k] || 0) + 1; }
+    if (p.op === 'ignore') tally.skip = (tally.skip || 0) + 1;
+  }
+  body.append(el('p', { class: 'counts' }, Object.keys(tally).filter((k) => tally[k]).map((k) => `${tally[k]} ${k}`).join(' · ')));
+
+  const notes = el('ul', { class: 'notices' });
+  const note = (t) => notes.append(el('li', {}, t));
+  if (part.duplicatesRemoved) note(`Removed ${plural(part.duplicatesRemoved, 'line', 'lines')} stacked on top of other lines, so the laser does not pass twice.`);
+  if (part.bridges) note(`Joined ${plural(part.bridges, 'small gap', 'small gaps')} with a short straight line.`);
+  if (part.junctions.length) note(`${plural(part.junctions.length, 'place', 'places')} where three or more lines meet. Those shapes may show as open.`);
+  const ignored = Object.entries(file.ignored);
+  if (ignored.length) note(`Left out (not geometry): ${ignored.map(([t, n]) => `${n} ${t}`).join(', ')}.`);
+  const layerNames = Object.keys(file.layers);
+  if (layerNames.some((n) => !file.layers[n].on)) note(`Left out layers: ${layerNames.filter((n) => !file.layers[n].on).map((n) => `${n} (${file.layers[n].count})`).join(', ')}.`);
+  if (notes.children.length) body.append(notes);
+
+  if (layerNames.length > 1) {
+    const det = el('details'), box = el('div', { class: 'layers' });
+    det.append(el('summary', {}, 'Layers in this file'), box);
+    for (const n of layerNames) {
+      const lab = el('label'), cb = el('input', { type: 'checkbox' });
+      cb.checked = file.layers[n].on;
+      cb.onchange = () => { file.layers[n].on = cb.checked; reread(); };
+      lab.append(cb, ` ${n} (${file.layers[n].count})`);
+      box.append(lab);
+    }
+    body.append(det);
+  }
+  return body;
 }
 
 function selectedPaths() {
@@ -285,7 +323,7 @@ function renderSelection() {
   $('imageBox').hidden = pics.length === 0;
   if (pics.length) {
     const g = pics[0].img;
-    if (document.activeElement !== $('imgWidth')) $('imgWidth').value = fmt(g.widthMm / 25.4, 3);
+    if (document.activeElement !== $('imgWidth')) $('imgWidth').value = fmt(g.widthMm / MM_PER_INCH, 3);
     $('imgBright').value = g.look.brightness; $('imgContrast').value = g.look.contrast;
     $('imgLevels').value = String(g.look.levels); $('imgInvert').checked = g.look.invert;
   }
@@ -302,6 +340,12 @@ function renderSelection() {
   document.body.classList.toggle('editing', state.editShapes);
 }
 
+// After changing what some lines do: work their parts out again, then save and redraw.
+function reprocess(sel) {
+  for (const entry of new Set(sel.map((s) => s.entry))) process(entry);
+  changedAndRender();
+}
+
 function setOp(op) {
   const sel = targetPaths();
   if (!sel.length) return;
@@ -310,25 +354,19 @@ function setOp(op) {
     const value = op === 'engrave' && p.fill ? p.op : op; // pressing Engrave again keeps the chosen edge
     for (const id of p.primIds) { if (op === 'auto') delete entry.ops[id]; else entry.ops[id] = value; }
   }
-  for (const entry of new Set(sel.map((s) => s.entry))) process(entry);
-  changed();
-  renderAll();
+  reprocess(sel);
 }
 
 function setEdge(edge) {
   const sel = targetPaths().filter((s) => s.p.fill);
   for (const { entry, p } of sel) for (const id of p.primIds) entry.ops[id] = makeOp({ base: 'engrave', shade: p.shade, edge: edge === 'none' ? null : edge });
-  for (const entry of new Set(sel.map((s) => s.entry))) process(entry);
-  changed();
-  renderAll();
+  reprocess(sel);
 }
 
 function setShade(shade) {
   const sel = targetPaths().filter((s) => s.p.fill);
   for (const { entry, p } of sel) for (const id of p.primIds) entry.ops[id] = makeOp({ base: 'engrave', shade, edge: parseOp(p.op).edge });
-  for (const entry of new Set(sel.map((s) => s.entry))) process(entry);
-  changed();
-  renderAll();
+  reprocess(sel);
 }
 
 function openGaps() {
@@ -344,16 +382,16 @@ function renderGaps() {
   list.textContent = '';
   all.forEach(({ entry, g, done }, n) => {
     const li = el('li', done ? { class: 'done' } : {});
-    li.append(el('div', {}, `Gap ${n + 1} in ${entry.name}: ${fmt(g.dist, 3)} mm (${fmt(g.dist / 25.4, 4)} in)${done ? ' — left open' : ''}`));
+    li.append(el('div', {}, `Gap ${n + 1} in ${entry.name}: ${fmt(g.dist, 3)} mm (${fmt(g.dist / MM_PER_INCH, 4)} in)${done ? ' — left open' : ''}`));
     const row = el('div', { class: 'row' });
     const show = el('button', {}, 'Show me');
     show.onclick = () => zoomTo(applyT(partTransform(entry.part, entry.pos, entry.rot), g.at), 6);
     row.append(show);
     if (!done) {
       const close = el('button', { class: 'primary' }, 'Close this gap');
-      close.onclick = () => { entry.links.push(g.ends); clearSelection(); process(entry); changed(); renderAll(); };
+      close.onclick = () => { entry.links.push(g.ends); clearSelection(); process(entry); changedAndRender(); };
       const leave = el('button', {}, 'It is meant to be open');
-      leave.onclick = () => { entry.dismissed.add(g.key); changed(); renderAll(); };
+      leave.onclick = () => { entry.dismissed.add(g.key); changedAndRender(); };
       row.append(close, leave);
     }
     li.append(row);
@@ -479,13 +517,13 @@ function sizeRuler(px) {
   const layer = $('ruler');
   if (!layer) return;
   layer.textContent = '';
-  const inch = 25.4 / px; // screen pixels per inch
+  const inch = MM_PER_INCH / px; // screen pixels per inch
   const every = [1, 2, 6, 12].find((n) => n * inch >= 26) || 24;
   const minor = inch >= 80 ? 0.25 : inch >= 36 ? 0.5 : 1;
   let d = '';
   for (const [len, across] of [[profile.bed.w, false], [profile.bed.h, true]]) {
-    for (let i = 0; i * minor * 25.4 <= len + 1e-6; i++) {
-      const at = i * minor, mm = at * 25.4, whole = Number.isInteger(at);
+    for (let i = 0; i * minor * MM_PER_INCH <= len + 1e-6; i++) {
+      const at = i * minor, mm = at * MM_PER_INCH, whole = Number.isInteger(at);
       const t = (whole ? (at % every === 0 ? 7 : 5) : 3) * px;
       d += across ? `M${-t} ${mm}H0` : `M${mm} ${-t}V0`;
       if (whole && at % every === 0 && (at > 0 || !across)) {
@@ -526,9 +564,21 @@ function zoomTo(pt, halfMm) { frame(pt[0] - halfMm, pt[1] - halfMm, 2 * halfMm, 
 
 // ---------- selecting, moving, zooming
 function clearSelection() { state.selPaths.clear(); state.selParts.clear(); }
+// How a click changes a selection. With Shift: add the item, or take it back out.
+// Without: select only this item, and clicking the one selected item lets go of it.
+function toggleIn(selection, item, additive) {
+  const wasSelected = selection.has(item);
+  if (additive) {
+    if (wasSelected) selection.delete(item); else selection.add(item);
+    return;
+  }
+  const wasOnlyOne = wasSelected && selection.size === 1;
+  selection.clear();
+  if (!wasOnlyOne) selection.add(item);
+}
 function selectPart(i, additive) {
   state.selPaths.clear();
-  if (!additive) { const only = state.selParts.size === 1 && state.selParts.has(i); state.selParts.clear(); if (!only) state.selParts.add(i); } else if (state.selParts.has(i)) state.selParts.delete(i); else state.selParts.add(i);
+  toggleIn(state.selParts, i, additive);
   renderAll();
 }
 const selectedEntries = () => [...state.selParts].map((i) => state.entries[i]);
@@ -551,17 +601,27 @@ function setAngle(deg, rerenderPanel = true) {
 function rotateSelected(by = 90) {
   if (!state.selParts.size) return;
   selectedEntries().forEach((e) => turnTo(e, e.rot + by));
-  changed(); renderAll();
+  changedAndRender();
 }
 function removeSelected() {
   if (!state.selParts.size) return;
   state.entries = state.entries.filter((_, i) => !state.selParts.has(i));
-  clearSelection(); changed(); renderAll();
+  clearSelection(); changedAndRender();
 }
 function nudge(dx, dy) {
   if (!state.selParts.size) return;
   selectedEntries().forEach((e) => { e.pos = [e.pos[0] + dx, e.pos[1] + dy]; });
-  changed(); renderAll();
+  changedAndRender();
+}
+
+// Work a part out again after its shapes moved. Its outline may have grown or shrunk, so shift the
+// part to keep its drawing origin at the same spot on the bed: nothing else appears to move.
+function reprocessInPlace(entry) {
+  const origin = () => applyT(partTransform(entry.part, entry.pos, entry.rot), [0, 0]);
+  const before = origin();
+  process(entry);
+  const after = origin();
+  entry.pos = [entry.pos[0] + before[0] - after[0], entry.pos[1] + before[1] - after[1]];
 }
 
 // Move the selected shapes inside their parts by a distance given in sheet directions (mm).
@@ -574,37 +634,34 @@ function moveShapes(dx, dy) {
     const T = partTransform(entry.part, entry.pos, entry.rot);
     const det = T[0] * T[3] - T[1] * T[2];
     const d = [(T[3] * dx - T[2] * dy) / det, (-T[1] * dx + T[0] * dy) / det]; // sheet direction -> part direction
-    const anchor = applyT(T, [0, 0]);
     const i = state.entries.indexOf(entry);
-    for (const x of sel) if (x.entry === entry) for (const id of x.p.primIds) { const m = entry.moves[id] || [0, 0]; entry.moves[id] = [m[0] + d[0], m[1] + d[1]]; keep.add(`${i}:${id}`); }
-    process(entry);
-    const now = applyT(partTransform(entry.part, entry.pos, entry.rot), [0, 0]);
-    entry.pos = [entry.pos[0] + anchor[0] - now[0], entry.pos[1] + anchor[1] - now[1]];
+    for (const x of sel) if (x.entry === entry) for (const id of x.p.primIds) {
+      const m = entry.moves[id] || [0, 0];
+      entry.moves[id] = [m[0] + d[0], m[1] + d[1]];
+      keep.add(`${i}:${id}`);
+    }
+    reprocessInPlace(entry);
   }
   // joining again can renumber paths, so find the moved shapes by what they are made of
   state.selPaths.clear();
   state.entries.forEach((e, i) => { for (const p of e.part.paths) if (p.primIds.some((id) => keep.has(`${i}:${id}`))) state.selPaths.add(pathKey(i, p.id)); });
-  changed(); renderAll();
+  changedAndRender();
 }
 function resetShapes() {
   const entries = state.selParts.size ? selectedEntries() : [...new Set(selectedPaths().map((x) => x.entry))];
   const ids = state.selParts.size ? null : new Set(selectedPaths().flatMap((x) => x.p.primIds));
   for (const entry of entries) {
-    const anchor = applyT(partTransform(entry.part, entry.pos, entry.rot), [0, 0]);
     for (const id of Object.keys(entry.moves)) if (!ids || ids.has(id)) delete entry.moves[id];
-    process(entry);
-    const now = applyT(partTransform(entry.part, entry.pos, entry.rot), [0, 0]);
-    entry.pos = [entry.pos[0] + anchor[0] - now[0], entry.pos[1] + anchor[1] - now[1]];
+    reprocessInPlace(entry);
   }
-  clearSelection(); changed(); renderAll();
+  clearSelection(); changedAndRender();
 }
 
 // Copy and paste whole parts, with their choices. Copies go to the next free spot so they never
 // land on top of the original (stacked lines are a fire risk).
-const snapshot = (e) => ({ name: e.name, file: e.file, unit: e.unit, links: e.links.map((l) => l.slice()), dismissed: [...e.dismissed], ops: { ...e.ops }, moves: { ...e.moves }, rot: e.rot, img: e.img && { widthMm: e.img.widthMm, look: { ...e.img.look } } });
 function copySelected() {
   if (!state.selParts.size) return false;
-  state.clipboard = selectedEntries().map(snapshot);
+  state.clipboard = selectedEntries().map(copyChoices);
   return true;
 }
 function paste() {
@@ -615,7 +672,7 @@ function paste() {
     let n = 2;
     while (state.entries.some((e) => e.name === `${base} (${n})`)) n++;
     const layers = Object.fromEntries(Object.entries(c.file.layers).map(([k, v]) => [k, { ...v }]));
-    const entry = { name: `${base} (${n})`, file: { ...c.file, layers }, unit: c.unit, links: c.links.map((l) => l.slice()), dismissed: new Set(c.dismissed), ops: { ...c.ops }, moves: { ...c.moves }, pos: [0, 0], rot: c.rot, img: c.img && { widthMm: c.img.widthMm, look: { ...c.img.look } } };
+    const entry = { ...entryFrom(c), name: `${base} (${n})`, file: { ...c.file, layers }, pos: [0, 0], open: false }; // its own layer switches
     process(entry);
     entry.pos = nextSpot(placedSize(entry.part, entry.rot));
     state.entries.push(entry);
@@ -623,7 +680,7 @@ function paste() {
   }
   state.selPaths.clear();
   state.selParts = new Set(added);
-  changed(); renderAll();
+  changedAndRender();
 }
 
 function setupPointer() {
@@ -733,7 +790,7 @@ function setupPointer() {
     view.classList.remove('drag');
     if (d.band) d.band.remove();
     if (d.moved) {
-      if (d.mode === 'part') { changed(); renderAll(); }
+      if (d.mode === 'part') changedAndRender();
       if (d.mode === 'shape' && d.delta) moveShapes(d.delta[0], d.delta[1]);
       if (d.mode === 'box' && d.rect) { boxSelect(d.rect, d.shift, d.linesOnly); renderAll(); }
       return;
@@ -743,7 +800,7 @@ function setupPointer() {
     if (d.part >= 0 && d.pathId !== undefined) {
       const key = pathKey(d.part, d.pathId);
       state.selParts.clear();
-      if (!d.shift) { const only = state.selPaths.has(key) && state.selPaths.size === 1; state.selPaths.clear(); if (!only) state.selPaths.add(key); } else if (state.selPaths.has(key)) state.selPaths.delete(key); else state.selPaths.add(key);
+      toggleIn(state.selPaths, key, d.shift);
       renderAll();
     } else if (d.part >= 0) selectPart(d.part, d.shift);
     else { clearSelection(); renderAll(); }
@@ -793,15 +850,27 @@ const page = () => ({ widthMm: profile.bed.w, heightMm: profile.bed.h });
 const meta = (title) => ({
   title,
   producer: `LaserBridge ${VERSION}`,
-  subject: `Laser bed ${fmt(profile.bed.w / 25.4, 2)} x ${fmt(profile.bed.h / 25.4, 2)} in (${fmt(profile.bed.w, 2)} x ${fmt(profile.bed.h, 2)} mm)`,
+  subject: `Laser bed ${fmt(profile.bed.w / MM_PER_INCH, 2)} x ${fmt(profile.bed.h / MM_PER_INCH, 2)} in (${fmt(profile.bed.w, 2)} x ${fmt(profile.bed.h, 2)} mm)`,
   date: new Date(),
 });
 const jobName = () => (state.entries.length === 1 ? state.entries[0].name : `${state.entries[0].name}+${state.entries.length - 1}`);
 
+const AT_THE_LASER = {
+  pdf: [
+    'Open the PDF on the laser computer in Adobe Acrobat (not in a web browser).',
+    'Choose Print and pick the laser as the printer.',
+    'Set page scaling to "Actual size". Never "Fit". Turn off auto-rotate and center.',
+    'Print, then set the material in the laser software as usual.',
+  ],
+  svg: [
+    'Open the SVG on the laser computer in your drawing program (Inkscape, Illustrator, CorelDRAW). Do not move or resize anything.',
+    'Choose Print and pick the laser as the printer.',
+    'Print, then set the material in the laser software as usual.',
+  ],
+};
+
 function showHowTo(kind) {
-  const steps = kind === 'pdf'
-    ? ['Open the PDF on the laser computer in Adobe Acrobat (not in a web browser).', 'Choose Print and pick the laser as the printer.', 'Set page scaling to "Actual size". Never "Fit". Turn off auto-rotate and center.', 'Print, then set the material in the laser software as usual.']
-    : ['Open the SVG on the laser computer in your drawing program (Inkscape, Illustrator, CorelDRAW). Do not move or resize anything.', 'Choose Print and pick the laser as the printer.', 'Print, then set the material in the laser software as usual.'];
+  const steps = AT_THE_LASER[kind];
   const box = $('howto');
   box.textContent = '';
   const hide = el('button', { class: 'link hide' }, 'Hide');
@@ -822,8 +891,21 @@ function cleanSettings(raw) {
   if (asRgb(raw.score)) out.score = asRgb(raw.score);
   if (raw.defaultUnit === 'in' || raw.defaultUnit === 'mm') out.defaultUnit = raw.defaultUnit;
   if (Array.isArray(raw.extras)) {
-    out.extras = raw.extras.map((x) => x && { ...x, rgb: asRgb(x.rgb !== undefined ? x.rgb : x.pen) }).filter((x) => x && x.rgb).slice(0, 6)
-      .map((x, i) => ({ id: String(x.id || x.pen || `t${i + 1}`).replace(/[^\w]/g, '').slice(0, 12) || `t${i + 1}`, name: String(x.name || '').trim().slice(0, 24) || `Line type ${i + 1}`, rgb: x.rgb, cuts: Boolean(x.cuts), key: KEY_CHOICES.includes(String(x.key || '').toLowerCase()) ? String(x.key).toLowerCase() : '' }));
+    out.extras = raw.extras
+      .map((x) => x && { ...x, rgb: asRgb(x.rgb !== undefined ? x.rgb : x.pen) }) // old files named the colour in "pen"
+      .filter((x) => x && x.rgb)
+      .slice(0, MAX_EXTRAS)
+      .map((x, i) => {
+        const fallbackId = `t${i + 1}`;
+        const key = String(x.key || '').toLowerCase();
+        return {
+          id: String(x.id || x.pen || fallbackId).replace(/[^\w]/g, '').slice(0, 12) || fallbackId,
+          name: String(x.name || '').trim().slice(0, 24) || `Line type ${i + 1}`,
+          rgb: x.rgb,
+          cuts: Boolean(x.cuts),
+          key: KEY_CHOICES.includes(key) ? key : '',
+        };
+      });
     const seenKeys = new Set();
     for (const x of out.extras) { if (x.key && seenKeys.has(x.key)) x.key = ''; seenKeys.add(x.key); } // one key, one line type
   }
@@ -844,7 +926,7 @@ function applySettings(change, save = true) {
   }
   Object.assign(settings, next);
   profile.lines = Object.fromEntries(settings.extras.map((x) => [`pen-${x.id}`, { rgb: x.rgb, cuts: x.cuts }]));
-  profile.bed = { w: settings.bed[0] * 25.4, h: settings.bed[1] * 25.4 };
+  profile.bed = { w: settings.bed[0] * MM_PER_INCH, h: settings.bed[1] * MM_PER_INCH };
   profile.colors = { ...profile.colors, cut: settings.cut, score: settings.score };
   profile.defaultUnit = settings.defaultUnit;
   document.documentElement.style.setProperty('--cut', css(settings.cut));
@@ -855,7 +937,7 @@ function applySettings(change, save = true) {
   $('unitDefault').value = settings.defaultUnit;
   renderColours();
   if (save) { try { localStorage.setItem('laserbridge.settings', JSON.stringify({ ...settings, stamp: baked ? baked.stamp : '' })); } catch (_) { /* storage not available */ } }
-  state.overlapOk = false; state.offOk = false; $('howto').hidden = true;
+  resetConfirmations();
   renderAll();
   if (before !== settings.bed.join()) fitBed();
 }
@@ -901,7 +983,7 @@ function renderColours() {
     row.append(name, colourControl(x.rgb, (v) => patch({ rgb: v })), key, cutsLabel, del);
     box.append(row);
   });
-  $('addExtra').disabled = settings.extras.length >= 6;
+  $('addExtra').disabled = settings.extras.length >= MAX_EXTRAS;
 
   const ops = $('extraOps');
   ops.textContent = '';
@@ -935,7 +1017,8 @@ function loadSettingsText(text, name) {
   }
 }
 
-function setup() {
+// ---------- wiring: connect each control on the page to the functions above
+function wireSetupPanel() {
   $('bedW').onchange = $('bedH').onchange = () => applySettings({ bed: [parseFloat($('bedW').value), parseFloat($('bedH').value)] });
   for (const b of $('bedPresets').children) b.onclick = () => applySettings({ bed: b.dataset.bed.split('x').map(Number) });
   $('unitDefault').onchange = () => applySettings({ defaultUnit: $('unitDefault').value });
@@ -954,7 +1037,11 @@ function setup() {
     const html = '<!doctype html>\n' + PRISTINE.replace(/<script id="baked">[^<]*<\/script>/, () => baked);
     download(html, `laserbridge-${fmt(settings.bed[0], 1)}x${fmt(settings.bed[1], 1)}.html`, 'text/html');
   };
+  // the Setup and "Mouse and keys" pop-ups close when you click anywhere else
   document.addEventListener('pointerdown', (ev) => { for (const d of document.querySelectorAll('.bedbox[open], .help[open]')) if (!d.contains(ev.target)) d.open = false; });
+}
+
+function wireFileDrop() {
   const drop = $('drop'), input = $('file');
   drop.onclick = () => input.click();
   drop.onkeydown = (ev) => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); input.click(); } };
@@ -966,18 +1053,25 @@ function setup() {
     const files = [...ev.dataTransfer.files];
     if (files.length) openFiles(files);
   });
+}
 
+function wireAdvanced() {
   $('tol').oninput = () => {
     state.tol = tolFromSlider(parseFloat($('tol').value));
-    $('tolValue').textContent = `${fmt(state.tol, 3)} mm`;
+    showTolerance();
     clearSelection();
     state.entries.forEach(process);
     changed(false); renderAll();
   };
   $('tol').onchange = () => changed();
-  $('tol').value = sliderFromTol(state.tol);
-  $('tolValue').textContent = `${fmt(state.tol, 3)} mm`;
+  showTolerance();
+  $('editShapes').onchange = () => { state.editShapes = $('editShapes').checked; renderSelection(); };
+  $('moveApply').onclick = () => moveShapes((parseFloat($('moveX').value) || 0) * MM_PER_INCH, (parseFloat($('moveY').value) || 0) * MM_PER_INCH);
+  $('moveReset').onclick = resetShapes;
+}
 
+function wireLineTypeCard() {
+  $('partsBox').addEventListener('toggle', () => { state.partsOpen = $('partsBox').open; });
   for (const b of $('opButtons').querySelectorAll(':scope > button')) b.onclick = () => setOp(b.dataset.op);
   for (const b of $('edgeButtons').children) b.onclick = () => setEdge(b.dataset.edge);
   $('shade').oninput = () => { $('shadeBox').value = $('shade').value; };
@@ -987,32 +1081,51 @@ function setup() {
     if (Number.isFinite(v)) { $('shadeBox').value = v; setShade(v); } else renderSelection();
   };
   $('shade').onchange = () => setShade(parseFloat($('shade').value));
-  $('rotate').onclick = () => rotateSelected(90);
-  $('rotateBack').onclick = () => rotateSelected(-90);
-  $('angle').oninput = () => { $('angleBox').value = $('angle').value; setAngle(parseFloat($('angle').value), false); };
-  $('angle').onchange = () => { changed(); renderAll(); };
-  $('angleBox').onchange = () => setAngle(parseFloat($('angleBox').value));
-  $('remove').onclick = removeSelected;
+
+  // picture controls
   const lookChanged = () => {
     for (const e of selectedEntries()) if (e.img) {
       e.img.look = { brightness: parseFloat($('imgBright').value), contrast: parseFloat($('imgContrast').value), levels: parseInt($('imgLevels').value, 10), invert: $('imgInvert').checked };
       process(e);
     }
-    changed(); renderAll();
+    changedAndRender();
   };
   for (const id of ['imgBright', 'imgContrast', 'imgLevels', 'imgInvert']) $(id).onchange = lookChanged;
   $('imgWidth').onchange = () => {
-    const w = parseFloat($('imgWidth').value) * 25.4;
+    const w = parseFloat($('imgWidth').value) * MM_PER_INCH;
     if (!(w > 1)) return;
     for (const e of selectedEntries()) if (e.img) { e.img.widthMm = w; process(e); }
-    changed(); renderAll();
+    changedAndRender();
   };
+}
+
+function wireToolbar() {
   $('undo').onclick = undo;
   $('redo').onclick = redo;
-  $('editShapes').onchange = () => { state.editShapes = $('editShapes').checked; renderSelection(); };
-  $('moveApply').onclick = () => moveShapes((parseFloat($('moveX').value) || 0) * 25.4, (parseFloat($('moveY').value) || 0) * 25.4);
-  $('moveReset').onclick = resetShapes;
-  $('partsBox').addEventListener('toggle', () => { state.partsOpen = $('partsBox').open; });
+  $('fit').onclick = fitParts;
+  $('fitBed').onclick = fitBed;
+  $('rotate').onclick = () => rotateSelected(90);
+  $('rotateBack').onclick = () => rotateSelected(-90);
+  $('angle').oninput = () => { $('angleBox').value = $('angle').value; setAngle(parseFloat($('angle').value), false); };
+  $('angle').onchange = changedAndRender;
+  $('angleBox').onchange = () => setAngle(parseFloat($('angleBox').value));
+  $('remove').onclick = removeSelected;
+}
+
+// The smooth ramp on the test card is a one-pixel-tall picture; the SVG needs it as a PNG.
+function testCardObjects() {
+  const objects = stepZeroObjects({ colors: profile.colors, hairline: profile.hairline });
+  for (const o of objects) if (o.kind === 'image') {
+    const c = document.createElement('canvas'); c.width = o.wPx; c.height = o.hPx;
+    const ctx = c.getContext('2d'), img = ctx.createImageData(o.wPx, o.hPx);
+    o.gray.forEach((v, i) => { img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; });
+    ctx.putImageData(img, 0, 0);
+    o.url = c.toDataURL('image/png');
+  }
+  return objects;
+}
+
+function wireDownloads() {
   $('overlapOk').onchange = () => { state.overlapOk = $('overlapOk').checked; renderExportGate(); };
   $('offOk').onchange = () => { state.offOk = $('offOk').checked; renderExportGate(); };
 
@@ -1022,30 +1135,33 @@ function setup() {
     download(writePdf(objects, { ...page(), meta: meta(jobName()) }), `${jobName()}_${today()}.pdf`, 'application/pdf');
     showHowTo('pdf');
   };
-  $('saveSvg').onclick = () => { download(writeSvg(buildJob(state.entries, profile), { ...page(), meta: meta(jobName()) }), `${jobName()}_${today()}.svg`, 'image/svg+xml'); showHowTo('svg'); };
-  const testCard = () => {
-    const objects = stepZeroObjects({ colors: profile.colors, hairline: profile.hairline });
-    for (const o of objects) if (o.kind === 'image') { // the smooth ramp: a one-pixel-tall picture
-      const c = document.createElement('canvas'); c.width = o.wPx; c.height = o.hPx;
-      const ctx = c.getContext('2d'), img = ctx.createImageData(o.wPx, o.hPx);
-      o.gray.forEach((v, i) => { img.data[i * 4] = img.data[i * 4 + 1] = img.data[i * 4 + 2] = v; img.data[i * 4 + 3] = 255; });
-      ctx.putImageData(img, 0, 0);
-      o.url = c.toDataURL('image/png');
-    }
-    return objects;
+  $('saveSvg').onclick = () => {
+    download(writeSvg(buildJob(state.entries, profile), { ...page(), meta: meta(jobName()) }), `${jobName()}_${today()}.svg`, 'image/svg+xml');
+    showHowTo('svg');
   };
-  $('zeroPdf').onclick = () => download(writePdf(testCard(), { ...page(), meta: meta('LaserBridge test card') }), 'laserbridge-test-card.pdf', 'application/pdf');
-  $('zeroSvg').onclick = () => download(writeSvg(testCard(), { ...page(), meta: meta('LaserBridge test card') }), 'laserbridge-test-card.svg', 'image/svg+xml');
-  $('fit').onclick = fitParts;
-  $('fitBed').onclick = fitBed;
+  $('zeroPdf').onclick = () => download(writePdf(testCardObjects(), { ...page(), meta: meta('LaserBridge test card') }), 'laserbridge-test-card.pdf', 'application/pdf');
+  $('zeroSvg').onclick = () => download(writeSvg(testCardObjects(), { ...page(), meta: meta('LaserBridge test card') }), 'laserbridge-test-card.svg', 'image/svg+xml');
+}
 
-  setupPointer();
-  commit();
+// Settings, weakest first: built-in defaults, then those baked into this copy, then changes made on this computer.
+function loadSettings() {
   let stored = null;
   try { stored = JSON.parse(localStorage.getItem('laserbridge.settings')); } catch (_) { /* storage not available */ }
   if (baked) Object.assign(settings, cleanSettings(baked));
   if (stored && (stored.stamp || '') === (baked ? baked.stamp : '')) Object.assign(settings, cleanSettings(stored)); // changes made on this computer to this copy
   applySettings({}, false);
+}
+
+function setup() {
+  wireSetupPanel();
+  wireFileDrop();
+  wireAdvanced();
+  wireLineTypeCard();
+  wireToolbar();
+  wireDownloads();
+  setupPointer();
+  commit(); // the empty bed is the first undo step
+  loadSettings();
   fitBed();
 }
 

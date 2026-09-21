@@ -6,3 +6,13 @@ Turns Onshape DXF exports (and SVG or PDF drawings, and pictures) into a laser-r
 - **Change it:** edit `src/`, then `npm install` (first time), `npm test`, `npm run build`.
 
 `src/core/` is the geometry and file writing (no browser needed, covered by tests against the real exports in `test-files/`). `src/ui/` is the page.
+
+## Versions and looks
+
+Plain copies you can open directly live in `releases/`:
+
+- `laserbridge-v1.1.html`: current. New layout (pinned Download, inch ruler, Advanced fold) with the Wikipedia-style look.
+- `laserbridge-look-bluebar.html`: the same layout with the 2005 "blue bar" look (git tag `look-bluebar`).
+- `laserbridge-v1.0.html`: the original working tool.
+
+The whole look lives in `src/ui/style.css`; colours and fonts are the tokens at the top of that file.
