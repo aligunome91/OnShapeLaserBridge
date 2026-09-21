@@ -260,7 +260,7 @@ body.editing #view .hit { cursor: move; }
 <body>
 <header>
   <h1>LaserBridge</h1>
-  <span class="tag">Drawings to laser-ready files</span>
+  <span class="tag">DXF in, laser-ready PDF out</span>
   <span class="spacer"></span>
   <details class="bedbox" id="bedBox">
     <summary id="profile" title="Bed size, line colours, and saving your setup"></summary>
@@ -303,11 +303,11 @@ body.editing #view .hit { cursor: move; }
     <div class="side-scroll">
     <section id="drop" class="drop" tabindex="0" role="button" aria-label="Choose files">
       <strong>Drop files here</strong>
-      <span>DXF, SVG, or PDF drawings, and PNG or JPEG pictures. Click to choose.</span>
+      <span>DXF, SVG, PDF, PNG, or JPEG. Or click to pick them.</span>
       <ol>
-        <li>In Onshape, right-click a face and choose Export as DXF.</li>
-        <li>Drop the files here (SVG, PDF, and pictures work too). Check the size, click lines to change them, drag parts into place.</li>
-        <li>Download the file for the laser.</li>
+        <li>In Onshape, export a face or a sketch as a DXF. If the part has pockets, sketch on the top face, use Project to grab all the edges, and export that sketch.</li>
+        <li>Drop the file here. Check the size, click lines to set what the laser does with them, and drag parts where you want them.</li>
+        <li>Download the PDF and take it to the laser computer.</li>
       </ol>
       <input id="file" type="file" accept=".dxf,.svg,.pdf,.png,.jpg,.jpeg,.gif,.webp,.bmp" multiple hidden>
     </section>
