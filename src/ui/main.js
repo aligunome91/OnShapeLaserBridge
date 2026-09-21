@@ -278,7 +278,7 @@ function renderSelection() {
   const filled = sel.filter((s) => s.p.fill);
   $('edgeRow').hidden = filled.length === 0;
   const edges = new Set(filled.map((s) => parseOp(s.p.op).edge || 'none'));
-  if (filled.length) { $('shade').value = filled[0].p.shade; $('shadeValue').textContent = `${Math.round(filled[0].p.shade)}%`; }
+  if (filled.length) { $('shade').value = filled[0].p.shade; if (document.activeElement !== $('shadeBox')) $('shadeBox').value = Math.round(filled[0].p.shade); }
   for (const b of $('edgeButtons').children) b.classList.toggle('on', edges.size === 1 && edges.has(b.dataset.edge));
   $('partButtons').hidden = nParts === 0;
   const pics = selectedEntries().filter((e) => e.img);
@@ -980,7 +980,12 @@ function setup() {
 
   for (const b of $('opButtons').querySelectorAll(':scope > button')) b.onclick = () => setOp(b.dataset.op);
   for (const b of $('edgeButtons').children) b.onclick = () => setEdge(b.dataset.edge);
-  $('shade').oninput = () => { $('shadeValue').textContent = `${$('shade').value}%`; };
+  $('shade').oninput = () => { $('shadeBox').value = $('shade').value; };
+  // the slider snaps by 5; the box takes any whole percent
+  $('shadeBox').onchange = () => {
+    const v = Math.min(100, Math.max(1, Math.round(parseFloat($('shadeBox').value))));
+    if (Number.isFinite(v)) { $('shadeBox').value = v; setShade(v); } else renderSelection();
+  };
   $('shade').onchange = () => setShade(parseFloat($('shade').value));
   $('rotate').onclick = () => rotateSelected(90);
   $('rotateBack').onclick = () => rotateSelected(-90);
