@@ -10,7 +10,7 @@ import { IMAGE_TYPES, DEFAULT_LOOK, loadImage, renderImage, deflate } from './im
 // tool can save a copy of itself with someone's settings built in.
 const PRISTINE = document.documentElement.outerHTML;
 
-const VERSION = '1.1';
+const VERSION = '1.2';
 const MM_PER_INCH = 25.4; // everything inside LaserBridge is in millimetres; the page talks in inches
 // The laser setup in use. The bed size can be changed from the header and is remembered on this computer.
 const profile = { ...DEFAULT_PROFILE, bed: { ...DEFAULT_PROFILE.bed } };

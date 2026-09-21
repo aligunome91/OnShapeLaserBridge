@@ -11,7 +11,8 @@ Turns Onshape DXF exports (and SVG or PDF drawings, and pictures) into a laser-r
 
 Plain copies you can open directly live in `releases/`:
 
-- `laserbridge-v1.1.html`: current. New layout (pinned Download, inch ruler, Advanced fold) with the Wikipedia-style look.
+- `laserbridge-v1.2.html`: current and final. Same as 1.1 with tidied code, reworded drop zone steps, and no tagline.
+- `laserbridge-v1.1.html`: new layout (pinned Download, inch ruler, Advanced fold) with the Wikipedia-style look.
 - `laserbridge-look-bluebar.html`: the same layout with the 2005 "blue bar" look (git tag `look-bluebar`).
 - `laserbridge-v1.0.html`: the original working tool.
 
