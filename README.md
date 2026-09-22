@@ -17,3 +17,4 @@ Plain copies you can open directly live in `releases/`:
 - `laserbridge-v1.0.html`: the original working tool.
 
 The whole look lives in `src/ui/style.css`; colours and fonts are the tokens at the top of that file.
+- `laserbridge-v1.2-scorm.zip`: the same page wrapped as a SCORM package, for uploading to Schoology or another LMS (Add Materials → Add Package). Rebuild it by zipping `dist/laserbridge.html` as `index.html` next to the `imsmanifest.xml` inside.
