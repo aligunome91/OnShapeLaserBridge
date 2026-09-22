@@ -1161,6 +1161,7 @@ function setup() {
   wireDownloads();
   setupPointer();
   commit(); // the empty bed is the first undo step
+  if (window.top !== window.self) { $('popout').href = location.href; $('popout').hidden = false; } // embedded in another page, e.g. Google Sites
   loadSettings();
   fitBed();
 }

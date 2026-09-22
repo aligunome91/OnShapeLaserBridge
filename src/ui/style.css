@@ -55,6 +55,8 @@ kbd { margin-left: 4px; padding: 0 4px; font: 11px var(--mono); color: var(--mut
 header { display: flex; align-items: baseline; gap: 12px; padding: 8px 14px 6px; border-bottom: 1px solid var(--line); }
 header h1 { margin: 0; font: 22px/1.2 var(--serif); }
 
+.popout { font-size: var(--small); color: var(--link); text-decoration: none; }
+.popout:hover { text-decoration: underline; }
 .bedbox { position: relative; font-size: var(--small); }
 .bedbox summary { list-style: none; font-weight: 400; color: var(--link); }
 .bedbox summary::-webkit-details-marker { display: none; }
