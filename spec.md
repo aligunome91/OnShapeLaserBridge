@@ -6,7 +6,7 @@ Changes in v0.5 (from inspecting real Onshape exports, section 10.2): Onshape wr
 
 Changes in v0.4 (from the teacher's answers): first laser is a 40 W Universal with a 24 × 12 in bed; the tool must also serve coworkers with other lasers that share the red, blue, black convention, so the laser setup is editable in the app and shareable as a file, with no rebuild needed; the single HTML file is the primary way to run, including on the laser computer itself; SVG export is promoted to a first-class output because printing from Inkscape is already proven on this laser; engrave is black only unless shades are switched on; labels reduced to a simple on/off option; a custom text tool is a non-goal; a sheet-wide check for stacked lines is added as a blocking check because double lines are a fire risk; list of Onshape test files to prepare added.
 
-Changes in v0.3 (from adversarial review): open profiles can no longer pass the checklist silently; new "Hole edge" state so engraved letters do not lose their counters; joining never moves geometry; assignments are keyed to source entities so they survive reprocessing; junction, intersection, and post-merge duplicate rules added; step zero expanded (asymmetric shape, kerf-safe measurement, compound fill, cut order, curve quality, stroke widths) and must be rerun with LaserBridge's own PDF writer; platform check added; checklist split into blocking, warnings, and notices; M4 trimmed; open questions reorganised.
+Changes in v0.3 (from adversarial review): open profiles can no longer pass the checklist silently; new "Hole edge" state so engraved letters do not lose their counters; joining never moves geometry; assignments are keyed to source entities so they survive reprocessing; junction, intersection, and post-merge duplicate rules added; step zero expanded (asymmetric shape, kerf-safe measurement, compound fill, cut order, curve quality, stroke widths) and must be rerun with LaserBridge's own PDF writer; platform check added; checklist split into blocking, warnings, and notices; M4 trimmed; open questions reorganized.
 
 ## 1. Purpose
 
@@ -53,17 +53,17 @@ Step zero runs twice:
 
 ### 3.0 The test card, as built
 
-The step zero pattern below was replaced by a compact 6 × 4 in **laser test card** (`src/core/stepzero.js`), made to be worth cutting once per laser or material and keeping. It lands 5 mm from the top-left of the bed and is written through the same PDF and SVG writers as a real job, in the active line colours. It answers the same questions as the original pattern, plus calibration:
+The step zero pattern below was replaced by a compact 6 × 4 in **laser test card** (`src/core/stepzero.js`), made to be worth cutting once per laser or material and keeping. It lands 5 mm from the top-left of the bed and is written through the same PDF and SVG writers as a real job, in the active line colors. It answers the same questions as the original pattern, plus calibration:
 
 - The author's AG mark, top-left. It is the maker's mark on every card and is not explained anywhere in the tool.
-- Inch and millimetre rulers scored on one baseline (5 in / 125 mm): true scale, unaffected by kerf. Kept uncluttered: quarter inches and 5 mm marks along the whole length, with sixteenths and single millimetres only inside the first inch and first 10 mm.
+- Inch and millimeter rulers scored on one baseline (5 in / 125 mm): true scale, unaffected by kerf. Kept uncluttered: quarter inches and 5 mm marks along the whole length, with sixteenths and single millimeters only inside the first inch and first 10 mm.
 - A 1 in square that is cut out: 1.000 minus its measured size is the kerf.
 - Fit test: a 0.250 in key and six slots in the card's edge, each 0.004 in narrower than the last (0 to 20 thousandths). The snug slot gives the press-fit allowance for that material.
-- Grey steps 10 to 100% black and a smooth 256-level ramp (a one-pixel-tall picture): how the laser renders shades, which also calibrates the Darkness slider.
+- Gray steps 10 to 100% black and a smooth 256-level ramp (a one-pixel-tall picture): how the laser renders shades, which also calibrates the Darkness slider.
 - Fine bars 1.0, 0.5, 0.25, 0.1 mm: smallest engraved detail.
 - Lines at width 0, 0.001 in, 0.0035 in: which widths the driver treats as vectors.
 - Nested squares A (inner first in the file) and B (outer first): whether file order is kept.
-- Engraved circle with a scored outline, a ring whose centre must stay clear, a scored circle, and a dense wave.
+- Engraved circle with a scored outline, a ring whose center must stay clear, a scored circle, and a dense wave.
 - All labels are scored with a built-in single-stroke font (`src/core/strokefont.js`), so nothing is written as PDF text. The app shows a short "what to look for" guide next to the download buttons.
 
 ### 3.1 Test pattern (original design, superseded by 3.0)
@@ -71,7 +71,7 @@ The step zero pattern below was replaced by a compact 6 × 4 in **laser test car
 Page set to the laser bed size, containing:
 
 - A 100 mm × 100 mm square, red (255,0,0) stroke, 0.001 in width, no fill.
-- Two parallel blue (0,0,255) score lines exactly 100 mm apart. This is the dimension check, measured centre to centre, so kerf does not affect it.
+- Two parallel blue (0,0,255) score lines exactly 100 mm apart. This is the dimension check, measured center to center, so kerf does not affect it.
 - An asymmetric mark near the top-left corner: the author's AG monogram, about 30 mm tall, drawn as single blue score strokes (traced from `Watermark-lettermarked-AG.png`). It doubles as a maker's mark. Every other shape here is symmetric and cannot reveal a mirrored or rotated output.
 - A small cross at a known position (25 mm, 25 mm from the top-left of the page).
 - A 20 mm circle, black (0,0,0) fill, no stroke.
@@ -89,7 +89,7 @@ Print to UCP from Adobe Acrobat (confirm Acrobat or Acrobat Reader, and the vers
 
 - Red and blue lines appear in UCP as vectors, not raster.
 - Fills appear as raster, and the gray fill is visibly lighter than the black fill.
-- The centre of the ring is not engraved.
+- The center of the ring is not engraved.
 - The outlined circle rasters first, then the blue outline runs as a vector.
 - The two score lines measure 100.0 mm apart. (The cut square will measure slightly under 100 mm because of kerf. Record the difference; it is not a failure.)
 - The AG mark reads correctly (A on the left, the G's bar on the right, apex up), not mirrored or rotated, and sits at the top-left.
@@ -123,7 +123,7 @@ In each case confirm it loads, accepts a dropped file, and can download a file. 
 - Direct Onshape API integration.
 - Printing directly to the UCP driver from the tool.
 - Laser power, speed, or material settings. These stay in UCP.
-- Photo preparation beyond the basics (dithering, cropping, tracing a picture into lines). Pictures can be placed and engraved, see section 7.1; how grey becomes dots or power is left to the laser software.
+- Photo preparation beyond the basics (dithering, cropping, tracing a picture into lines). Pictures can be placed and engraved, see section 7.1; how gray becomes dots or power is left to the laser software.
 - User accounts, cloud storage, or any server component.
 - A text tool for adding custom text. The only text the tool produces is the optional part-name label (section 7.7).
 - Engraved (filled outline font) labels and automatic label placement.
@@ -166,21 +166,21 @@ Students can move back and forth between stages without losing work.
 - Units: Onshape does not write `$INSUNITS` (or, for part exports, `$MEASUREMENT`) into its DXFs, so the file itself cannot be trusted to say what unit it is in. The tool decides in this order: `$INSUNITS` if present (files from other software); otherwise the hint Onshape does leave, `$DIMSTYLE` of `ISO-25` for mm exports and `STANDARD` for inch exports; otherwise the default import unit from the laser setup (inches for this shop). There is no prompt. Instead every imported part shows a line such as "Read as inches: 3.94 × 2.36 in (100 × 60 mm). Wrong? Switch to mm", with a one-click switch per file. The `$DIMSTYLE` hint is an observation from sample files, not a documented guarantee, which is why the size is always shown and the switch is always there.
 - The join tolerance and every other tolerance apply after conversion to millimeters. Internally, all geometry is stored in millimeters.
 - Bounding boxes are computed from geometry. Onshape's `$EXTMIN` and `$EXTMAX` header values are placeholders.
-- Layers: Onshape puts real geometry on `VISIBLE` (face and drawing exports) or `MODELSKETCH_VISIBLE` (sketch exports) and everything else on descriptive layers (`BORDER_FRAME`, `TITLE_BLOCK`, `CENTERMARKS`, `MODELSKETCH_CONSTRUCTION`, `HIDDEN`, and so on). For every import, geometry layers are on and all other layers are off by default. The layer list is only shown when a file has entities on a layer that was turned off, or on a layer the tool does not recognise (unrecognised layers default to on, so files from other CAD software still work).
+- Layers: Onshape puts real geometry on `VISIBLE` (face and drawing exports) or `MODELSKETCH_VISIBLE` (sketch exports) and everything else on descriptive layers (`BORDER_FRAME`, `TITLE_BLOCK`, `CENTERMARKS`, `MODELSKETCH_CONSTRUCTION`, `HIDDEN`, and so on). For every import, geometry layers are on and all other layers are off by default. The layer list is only shown when a file has entities on a layer that was turned off, or on a layer the tool does not recognize (unrecognized layers default to on, so files from other CAD software still work).
 - A face exported from the underside of a part comes out mirrored, because Onshape draws it as seen from that side. This is harmless for cutting. A "Mirror part" button in Layout covers the case where it matters (engraving on a chosen side).
 - Every source entity gets a stable ID (file plus DXF handle, or file plus index when there is no handle). See section 7.2.1.
 
 Other drawings and pictures (added after v1 proved out; DXF from Onshape remains the main path):
 
-- **SVG** and **PDF** drawings can be dropped in alongside DXFs. They arrive at their own true size, so there is no unit switch. Supported: paths (all commands, including arcs), rectangles, circles, ellipses, lines, polylines, polygons, groups, transforms, `<use>`, and colours set by attributes, inline styles, or Illustrator-style class rules. PDF support reads the drawn paths of ordinary single-page artwork (compressed or not); text, placed objects, and clipping are skipped and reported. After import the geometry goes through exactly the same duplicate removal, joining, and nesting as a DXF.
-- Colours in those files are read with the shop convention: red stroke = Cut, blue stroke = Score, dark fill = Engrave, fill plus red or blue stroke = Engrave with that edge, and the inside loops of a filled shape are left clear. A white backdrop is ignored. Anything else starts from the usual automatic choice. Every choice can still be changed by hand.
+- **SVG** and **PDF** drawings can be dropped in alongside DXFs. They arrive at their own true size, so there is no unit switch. Supported: paths (all commands, including arcs), rectangles, circles, ellipses, lines, polylines, polygons, groups, transforms, `<use>`, and colors set by attributes, inline styles, or Illustrator-style class rules. PDF support reads the drawn paths of ordinary single-page artwork (compressed or not); text, placed objects, and clipping are skipped and reported. After import the geometry goes through exactly the same duplicate removal, joining, and nesting as a DXF.
+- Colors in those files are read with the shop convention: red stroke = Cut, blue stroke = Score, dark fill = Engrave, fill plus red or blue stroke = Engrave with that edge, and the inside loops of a filled shape are left clear. A white backdrop is ignored. Anything else starts from the usual automatic choice. Every choice can still be changed by hand.
 - A file written by LaserBridge reads back into LaserBridge with the same choices (tested for both SVG and PDF).
-- **Pictures** (PNG, JPEG, GIF, WebP, BMP) can be placed for raster engraving. A picture is converted to 8-bit grey (see-through areas become white, so they are not engraved), limited to 3000 pixels on its long side, and starts 4 in wide. With the picture selected: width in inches (height follows), brightness, contrast, invert, and number of shades (smooth, or 2 to 8 levels; 2 is pure black and white). Pictures move, turn to any angle, copy, paste, and undo like parts. They are written first in the file, with the other raster work. In the PDF a picture is one DeviceGray image object (compressed); in the SVG it is an embedded PNG.
+- **Pictures** (PNG, JPEG, GIF, WebP, BMP) can be placed for raster engraving. A picture is converted to 8-bit gray (see-through areas become white, so they are not engraved), limited to 3000 pixels on its long side, and starts 4 in wide. With the picture selected: width in inches (height follows), brightness, contrast, invert, and number of shades (smooth, or 2 to 8 levels; 2 is pure black and white). Pictures move, turn to any angle, copy, paste, and undo like parts. They are written first in the file, with the other raster work. In the PDF a picture is one DeviceGray image object (compressed); in the SVG it is an embedded PNG.
 - No libraries were added for any of this; the whole tool is still one file under 100 KB.
 
 Secondary input, drawing exports:
 
-- A DXF exported from an Onshape drawing may be imported. The layer rule above removes the border, title block, centre marks, and annotations without the student doing anything.
+- A DXF exported from an Onshape drawing may be imported. The layer rule above removes the border, title block, center marks, and annotations without the student doing anything.
 - Show a prominent notice: "Drawing imports must be at 1:1 scale. Check the measured size below." along with the bounding box dimensions.
 - If a drawing contains several disconnected parts, split them into separate parts by outer contour.
 
@@ -188,7 +188,7 @@ Secondary input, drawing exports:
 
 Runs automatically on import, in this order. The result must be deterministic and must not depend on the order of entities in the file.
 
-1. **Duplicate removal:** remove entities that are identical or fully overlapping within tolerance, including reversed duplicates, a line fully contained in another collinear line, and an arc lying on another arc or circle of the same centre and radius. Partially overlapping collinear lines are merged into one line. Report the count removed. This matters for safety, not just tidiness: two lines stacked on each other make the laser pass twice over the same spot, which can start a fire. A second, sheet-wide check for stacked lines runs at export (section 7.9). This step runs again whenever geometry is added to a part (section 7.5). When duplicates carry different operations, a manual assignment beats an automatic one; otherwise the geometry already in the part wins.
+1. **Duplicate removal:** remove entities that are identical or fully overlapping within tolerance, including reversed duplicates, a line fully contained in another collinear line, and an arc lying on another arc or circle of the same center and radius. Partially overlapping collinear lines are merged into one line. Report the count removed. This matters for safety, not just tidiness: two lines stacked on each other make the laser pass twice over the same spot, which can start a fire. A second, sheet-wide check for stacked lines runs at export (section 7.9). This step runs again whenever geometry is added to a part (section 7.5). When duplicates carry different operations, a manual assignment beats an automatic one; otherwise the geometry already in the part wins.
 2. **Joining:** group endpoints that lie within the join tolerance into clusters (union-find, so grouping is transitive and order independent). Default tolerance 0.01 mm, adjustable by the student from 0.001 mm to 0.1 mm with a slider, reprocessing live. Automatic joining is kept this small on purpose; anything wider is the student's decision through gap flagging.
    - Joining never moves geometry. Ends within 0.01 mm of each other are treated as the same point. Ends further apart than that but within tolerance are connected by a short straight bridge segment. This keeps arcs as true arcs and keeps the accuracy guarantee true at any slider setting.
    - The two ends of one entity are never placed in the same cluster unless the entity is a genuine closed curve. An entity shorter than the tolerance is kept, not collapsed.
@@ -254,7 +254,7 @@ Show a one-line hint in the Review stage: "Inner shapes are set to Cut by defaul
 ### 7.5 Preview and editing
 
 - Pan (drag or two-finger) and zoom (wheel or pinch), with a "fit to view" button.
-- Paths drawn in their operation color at a screen-visible width (not true hairline). Fills drawn as filled. Every line is drawn solid in its own colour, the way the laser treats it (an earlier dashed style for vector engrave lines was removed).
+- Paths drawn in their operation color at a screen-visible width (not true hairline). Fills drawn as filled. Every line is drawn solid in its own color, the way the laser treats it (an earlier dashed style for vector engrave lines was removed).
 - Click selects a line; clicking inside a part (not on a line) selects the part. Shift-click adds or removes. Dragging on empty space draws a selection box: a box around whole parts selects those parts, otherwise it selects the lines fully inside it. Shift + drag that starts on top of a part also draws a selection box and always selects lines (never whole parts), adding to the current selection; this is how several lines inside one part are picked. There is no separate selection tool or mode. Looking around is right-drag, middle-drag, or Space + drag; the wheel zooms.
 - With parts selected: drag moves them together, arrow keys nudge (Shift for 10 mm), Ctrl+C and Ctrl+V copy and paste (no buttons and no separate duplicate command; copies keep their line choices and go to the next free spot, never on top of the original), Ctrl+A selects every part. The operation buttons then apply to every line of the selected parts.
 - The parts list is collapsible, one compact row per part, with details (units, notes, layers) behind a "more" link.
@@ -276,7 +276,7 @@ Multi-face parts (features at different depths). A top-face export does not incl
 - The page equals the bed size of the active laser profile (first machine: 24 × 12 in). The exported page is exactly this size so positions map 1:1 into UCP.
 - The student picks a material sheet size from presets (defaults: 12 × 18 in and 12 × 24 in) or enters a custom size, which is expected to be common. Either orientation of the entered numbers is accepted and fitted to the bed. The sheet is drawn anchored at the bed's top-left origin. Area outside the sheet but inside the bed is shaded as unusable.
 - Configurable edge margin (default 3 mm) and minimum part spacing (default 2 mm).
-- Parts can be dragged, turned in 90° steps or to any angle (slider and typed value, turning about the part's centre), duplicated by quantity, and deleted.
+- Parts can be dragged, turned in 90° steps or to any angle (slider and typed value, turning about the part's center), duplicated by quantity, and deleted.
 - Optional snap to grid and snap to keep minimum spacing from neighbors.
 - "Arrange in rows" button: a simple left-to-right, top-to-bottom placement by bounding box. This is a convenience, not true nesting.
 - Live warnings: part off-sheet, part inside margin, parts overlapping or closer than minimum spacing (bounding-box test in v1).
@@ -289,7 +289,7 @@ Low priority. One checkbox, automatic result.
 - A checkbox "Engrave part names" (default off), applied per project.
 - Label text is the filename without extension, editable in the parts list.
 - Labels are Score only in v1, drawn with a bundled single-stroke font (for example a Hershey font) so text is lines. Text is never written as PDF text objects, so no fonts are needed on the laser computer.
-- Placed automatically at the centre of the part's bounding box, 4 mm tall, shrunk to fit if the part is small. The student can drag it if it lands on a hole. No rotate or resize controls in v1.
+- Placed automatically at the center of the part's bounding box, 4 mm tall, shrunk to fit if the part is small. The student can drag it if it lands on a hole. No rotate or resize controls in v1.
 - Warn if a label crosses a cut path or extends outside its part.
 
 ### 7.8 Cut order
@@ -335,7 +335,7 @@ Notices (shown, no tick required):
 - PDF details:
   - Page size exactly equals the configured bed size.
   - 1:1 scale, origin top-left to match UCP. DXF and PDF are Y-up while the screen and UCP are Y-down; the conversion happens in exactly one function at export and is covered by an asymmetric-shape test.
-  - Vector paths only, plus one grey image object per placed picture. No transparency, clipping masks, text objects, or embedded fonts.
+  - Vector paths only, plus one gray image object per placed picture. No transparency, clipping masks, text objects, or embedded fonts.
   - DeviceRGB colors exactly as configured. Stroke width exactly as configured.
   - The PDF Info dictionary records the tool version, laser profile name and version, and bed size.
 - Filename: `<project name>_<material>_<date>.pdf`. The project name is an editable field that defaults to the first imported filename.
@@ -348,10 +348,10 @@ As built: a **Setup** button in the header (always visible, showing the bed size
 
 - Bed size (width, height, presets). Default 24 × 12 in.
 - Names, as built: the three operations are called **Vector cut**, **Vector engrave**, and **Raster engrave** everywhere in the tool (this document's older sections say Cut, Score, and Engrave for the same things). Shortcuts, as built: **X C V B**, four neighbouring keys on the bottom row under the left hand, in that order: skip, vector cut, vector engrave, raster engrave (B for black). They act on selected lines only, so they never collide with Ctrl+C and Ctrl+V, which copy and paste selected parts. R turns a part. S and E are free again for a shop's own line types.
-- Line colours for Vector cut and Vector engrave are exact RGB values, set with a colour swatch (the browser's picker, with sliders) or by typing the numbers (`255, 0, 0`, `255 0 0`, or `#ff0000`). There are no named presets. Defaults: 255,0,0 and 0,0,255. The preview, the buttons, the exported files, and the test card all follow.
-- **More line types.** A shop whose laser software is set up with extra pen colours can add up to six of its own line types, each with a name (for example "Deep engrave"), its own exact RGB colour (same swatch and number box), and a "cuts through" tick. Each appears as its own button next to Cut and Score, is drawn in its colour in the preview, and is written in that exact colour; what power and speed the colour means is set in the laser software, as always. Order in the file: line types that do not cut through go with the score lines, ones that do go with the cuts (inside shapes first). One colour has one meaning: a colour already used by another line type is refused with a note. A line type keeps its identity when its colour or name changes, so lines already using it follow; removing it returns them to the automatic choice (undoable). If a file of choices meets a copy of the tool without that line type, those lines fall back to an ordinary score line. Each line type may have a keyboard shortcut, chosen from a list that only offers keys not used for anything else (C, S, E, X, R and keys taken by other line types never appear), so a clash is impossible. Extra line types are part of the settings, so they travel in the settings file and in a saved copy of the tool.
+- Line colors for Vector cut and Vector engrave are exact RGB values, set with a color swatch (the browser's picker, with sliders) or by typing the numbers (`255, 0, 0`, `255 0 0`, or `#ff0000`). There are no named presets. Defaults: 255,0,0 and 0,0,255. The preview, the buttons, the exported files, and the test card all follow.
+- **More line types.** A shop whose laser software is set up with extra pen colors can add up to six of its own line types, each with a name (for example "Deep engrave"), its own exact RGB color (same swatch and number box), and a "cuts through" tick. Each appears as its own button next to Cut and Score, is drawn in its color in the preview, and is written in that exact color; what power and speed the color means is set in the laser software, as always. Order in the file: line types that do not cut through go with the score lines, ones that do go with the cuts (inside shapes first). One color has one meaning: a color already used by another line type is refused with a note. A line type keeps its identity when its color or name changes, so lines already using it follow; removing it returns them to the automatic choice (undoable). If a file of choices meets a copy of the tool without that line type, those lines fall back to an ordinary score line. Each line type may have a keyboard shortcut, chosen from a list that only offers keys not used for anything else (C, S, E, X, R and keys taken by other line types never appear), so a clash is impossible. Extra line types are part of the settings, so they travel in the settings file and in a saved copy of the tool.
 - The unit assumed for DXF files that do not say (inches by default).
-- Engraving stays greyscale: each engraved shape has a Darkness slider (10 to 100% black, written as equal R = G = B). Grey fills in imported SVG and PDF files keep their darkness.
+- Engraving stays grayscale: each engraved shape has a Darkness slider (10 to 100% black, written as equal R = G = B). Gray fills in imported SVG and PDF files keep their darkness.
 - Three ways to keep a setup, in increasing reach: it is remembered on that computer automatically; **Save settings file** writes a small JSON file that loads with the Load button or by dropping it on the page; **Save my own copy** downloads a copy of LaserBridge itself with the settings built in as its defaults (`laserbridge-16x12.html`), which is what gets handed to a coworker or put on a laser computer. A built-in copy ignores settings remembered from a different copy, so handing out a new copy really does change the defaults.
 
 The original design, kept for reference:
@@ -414,7 +414,7 @@ Provide a `test-files/` folder with real Onshape exports:
 6. Units. `plate-inch.dxf` and `plate-mm.dxf` with the default import unit set to inches: expect both to measure 100 × 60 mm with no prompt (the second through the `$DIMSTYLE` hint). With the hint removed by hand from `plate-mm.dxf`: expect it read as inches, the "smaller or larger than expected" sizes visible, and the one-click switch to correct it.
 7. `Drawing.dxf`. Expect only the 7 entities on `VISIBLE` kept, measuring 80 × 50 mm, and a scale reminder.
 8. Letter shapes such as "O" and "B" set to Engrave. Expect black fill (and, with shades switched on and 50% chosen, equal R=G=B gray values), counters left unfilled, counters switched to Hole edge automatically, and no red path anywhere in the PDF.
-9. `pocket-top.dxf` plus `pocket-floor.dxf` added as another face. Expect the hole to land centred in the pocket with no manual alignment, and the shared pocket loop to appear once. Expect the same final geometry as `pocket-sketch.dxf`.
+9. `pocket-top.dxf` plus `pocket-floor.dxf` added as another face. Expect the hole to land centered in the pocket with no manual alignment, and the shared pocket loop to appear once. Expect the same final geometry as `pocket-sketch.dxf`.
 10. Layout with a part dragged off-sheet. Expect blocked export.
 11. An asymmetric part (an "F" or similar). Expect the PDF to read correctly, not mirrored, with the top of the part toward the top of the page. Include a variant containing arcs with extrusion direction (0,0,-1).
 12. An outline with a 1 mm gap (too large to be flagged as a gap). Expect the "nothing cuts this part out" warning.
@@ -500,5 +500,5 @@ Still open, answered by step zero at the laser:
 4. Does a PDF printed from the PDF viewer behave like a print from Inkscape: 0.001 in strokes as vectors, exact RGB, true scale, top-left placement?
 5. Does UCP follow file order for same-color vectors, and which sorting settings are in use?
 6. Is gray engraved lighter, and is it by reduced power or a halftone pattern? (Believed to be reduced power; unconfirmed.)
-7. Does a shape with a hole in it, written as one object, engrave with the hole left clear? (The ring in the test pattern. This is what lets the letter "O" engrave without its centre being filled in.)
+7. Does a shape with a hole in it, written as one object, engrave with the hole left clear? (The ring in the test pattern. This is what lets the letter "O" engrave without its center being filled in.)
 8. Does a dense polyline run without stutter?

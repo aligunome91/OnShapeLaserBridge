@@ -23,7 +23,7 @@ export function readDxf(text, { defaultUnit = 'in' } = {}) {
 }
 
 // Reads any supported vector file. data is an ArrayBuffer. DXF keeps its own units and layers;
-// SVG and PDF arrive in millimetres with colour hints (red = cut, blue = score, dark fill = engrave).
+// SVG and PDF arrive in millimeters with color hints (red = cut, blue = score, dark fill = engrave).
 export async function readVectorFile(name, data, { defaultUnit = 'in' } = {}) {
   const bytes = new Uint8Array(data);
   const head = new TextDecoder('latin1').decode(bytes.subarray(0, 2048));
@@ -47,13 +47,13 @@ export function makeOp({ base, shade = 100, edge = null }) {
   return `engrave${shade < 100 ? `:${Math.round(shade)}` : ''}${edge ? `+${edge}` : ''}`;
 }
 
-// Starting choices for a file that came with colours: { entity id: op }.
+// Starting choices for a file that came with colors: { entity id: op }.
 export function opsFromHints(file, part) {
   const ops = {};
   if (!file.hints) return ops;
   const result = new Map(); // path -> { fill, line } as resolved here
   for (const p of [...part.paths].sort((x, y) => x.depth - y.depth)) {
-    // a line drawn twice (a fill and an outline on the same shape) was merged on import; use both colours
+    // a line drawn twice (a fill and an outline on the same shape) was merged on import; use both colors
     const hs = p.items.flatMap((it) => { const q = part.prims[it.prim]; return [q.id, ...(q.absorbed || [])]; }).map((id) => file.hints[id]).filter(Boolean);
     const filled = hs.find((h) => h.startsWith('engrave'));
     let fill = p.closed && Boolean(filled);

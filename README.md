@@ -16,5 +16,5 @@ Plain copies you can open directly live in `releases/`:
 - `laserbridge-look-bluebar.html`: the same layout with the 2005 "blue bar" look (git tag `look-bluebar`).
 - `laserbridge-v1.0.html`: the original working tool.
 
-The whole look lives in `src/ui/style.css`; colours and fonts are the tokens at the top of that file.
+The whole look lives in `src/ui/style.css`; colors and fonts are the tokens at the top of that file.
 - `laserbridge-v1.2-scorm.zip`: the same page wrapped as a SCORM package, for uploading to Schoology or another LMS (Add Materials → Add Package). Rebuild it by zipping `dist/laserbridge.html` as `index.html` next to the `imsmanifest.xml` inside.

@@ -1,5 +1,5 @@
-// SVG reader. Produces prims in millimetres, Y-up (like a DXF), plus a per-prim hint of what
-// the drawing's colours say the laser should do: red stroke = cut, blue stroke = score,
+// SVG reader. Produces prims in millimeters, Y-up (like a DXF), plus a per-prim hint of what
+// the drawing's colors say the laser should do: red stroke = cut, blue stroke = score,
 // dark fill = engrave. Uses its own small XML reader so it runs the same in tests and browsers.
 
 import { TAU, IDENTITY, mulT, transformPrim, dist } from './geom.js';
@@ -25,7 +25,7 @@ function parseXml(text) {
   return root;
 }
 
-// ---------- lengths, colours, transforms
+// ---------- lengths, colors, transforms
 const UNIT_MM = { mm: 1, cm: 10, in: 25.4, pt: 25.4 / 72, pc: 25.4 / 6, px: 25.4 / 96, '': 25.4 / 96 };
 function lengthMm(s) {
   const m = /^\s*([-+]?[\d.]+(?:e[-+]?\d+)?)\s*(mm|cm|in|pt|pc|px)?\s*$/i.exec(s || '');
@@ -33,7 +33,7 @@ function lengthMm(s) {
 }
 
 const NAMED = { black: [0, 0, 0], white: [255, 255, 255], red: [255, 0, 0], blue: [0, 0, 255], lime: [0, 255, 0], green: [0, 128, 0], gray: [128, 128, 128], grey: [128, 128, 128], yellow: [255, 255, 0] };
-export function parseColour(s) {
+export function parseColor(s) {
   if (!s) return undefined;
   s = s.trim().toLowerCase();
   if (s === 'none' || s === 'transparent') return null;
@@ -46,7 +46,7 @@ export function parseColour(s) {
   return NAMED[s] || [0, 0, 0]; // an unknown paint (gradient, odd name) still means "painted"
 }
 
-// What a stroke and fill colour mean in the shop's convention. Returns an op or null.
+// What a stroke and fill color mean in the shop's convention. Returns an op or null.
 export function hintFromPaint(stroke, fill) {
   const isRed = (c) => c && c[0] > 180 && c[1] < 90 && c[2] < 90;
   const isBlue = (c) => c && c[2] > 180 && c[0] < 90 && c[1] < 90;
@@ -54,7 +54,7 @@ export function hintFromPaint(stroke, fill) {
   const line = isRed(stroke) ? 'cut' : isBlue(stroke) ? 'score' : null;
   const filled = fill && !isWhite(fill) && !isRed(fill) && !isBlue(fill);
   if (filled) {
-    // grey fills keep their darkness: 50% grey comes in as engrave:50
+    // gray fills keep their darkness: 50% gray comes in as engrave:50
     const dark = Math.round((1 - (0.299 * fill[0] + 0.587 * fill[1] + 0.114 * fill[2]) / 255) * 100);
     return `engrave${dark < 97 ? `:${Math.max(5, dark)}` : ''}${line ? `+${line}` : ''}`;
   }
@@ -97,7 +97,7 @@ function arcPrim(p0, rx, ry, phiDeg, large, sweepFlag, p1) {
   const num = rx * rx * ry * ry - rx * rx * y1 * y1 - ry * ry * x1 * x1;
   const k = (large !== sweepFlag ? 1 : -1) * Math.sqrt(Math.max(0, num / (rx * rx * y1 * y1 + ry * ry * x1 * x1)));
   const cx1 = (k * rx * y1) / ry, cy1 = (-k * ry * x1) / rx;
-  const centre = [c * cx1 - s * cy1 + (p0[0] + p1[0]) / 2, s * cx1 + c * cy1 + (p0[1] + p1[1]) / 2];
+  const center = [c * cx1 - s * cy1 + (p0[0] + p1[0]) / 2, s * cx1 + c * cy1 + (p0[1] + p1[1]) / 2];
   const ang = (x, y) => Math.atan2(y, x);
   const t1 = ang((x1 - cx1) / rx, (y1 - cy1) / ry);
   let dt = ang((-x1 - cx1) / rx, (-y1 - cy1) / ry) - t1;
@@ -105,7 +105,7 @@ function arcPrim(p0, rx, ry, phiDeg, large, sweepFlag, p1) {
   if (!sweepFlag && dt > 0) dt -= TAU;
   const M = [c * rx, s * rx], m = [-s * ry, c * ry];
   // ell prims always sweep forwards; going the other way round is the same ellipse with m reversed
-  return dt >= 0 ? { kind: 'ell', c: centre, M, m, t0: t1, sweep: dt } : { kind: 'ell', c: centre, M, m: [-m[0], -m[1]], t0: -t1, sweep: -dt };
+  return dt >= 0 ? { kind: 'ell', c: center, M, m, t0: t1, sweep: dt } : { kind: 'ell', c: center, M, m: [-m[0], -m[1]], t0: -t1, sweep: -dt };
 }
 
 // Returns { prims, closedAll } for one path's data. closeForFill adds the implicit closing line.
@@ -168,7 +168,7 @@ export function readSvg(text) {
   const svg = doc.children.find((n) => n.name === 'svg');
   if (!svg) throw new Error('This does not look like an SVG file.');
 
-  // class rules from <style> blocks (Illustrator writes colours this way)
+  // class rules from <style> blocks (Illustrator writes colors this way)
   const rules = {};
   const byId = new Map();
   const scan = (n) => {
@@ -215,8 +215,8 @@ export function readSvg(text) {
       return;
     }
     if (st.visibility === 'hidden') return;
-    const stroke = parseColour(st.stroke === undefined ? 'none' : st.stroke);
-    const fill = parseColour(st.fill === undefined ? 'black' : st.fill);
+    const stroke = parseColor(st.stroke === undefined ? 'none' : st.stroke);
+    const fill = parseColor(st.fill === undefined ? 'black' : st.fill);
     const f = (k) => parseFloat(n.attrs[k]) || 0;
     let list = null;
     if (n.name === 'path') list = pathPrims(n.attrs.d, Boolean(fill));

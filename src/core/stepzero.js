@@ -3,15 +3,15 @@
 // the same PDF and SVG writers as a real job.
 //
 //   - AG maker's mark
-//   - inch and millimetre rulers scored on one baseline: true scale (score lines have no kerf issue)
+//   - inch and millimeter rulers scored on one baseline: true scale (score lines have no kerf issue)
 //   - a 1 in square that is cut out: measure it; 1.000 minus the measurement is the kerf
 //   - fit test: a 0.250 in key and six slots, each drawn narrower than the last by 0.004 in.
 //     The slot the key fits snugly tells how much to allow for a press fit on this material
-//   - grey steps 10..100 % and a smooth ramp: how this laser renders shades (halftone or power)
+//   - gray steps 10..100 % and a smooth ramp: how this laser renders shades (halftone or power)
 //   - fine bars 1.0 to 0.1 mm: the thinnest engraved detail that survives
 //   - line widths 0, 0.001 in, 0.0035 in: which ones the driver treats as vector lines
 //   - nested squares A (inner written first) and B (outer written first): whether file order is kept
-//   - engraved circle with a scored outline, and a ring whose centre must stay clear
+//   - engraved circle with a scored outline, and a ring whose center must stay clear
 //   - a scored circle and a dense wave: curve smoothness
 //
 // Sheet coordinates: mm, origin top-left, Y down.
@@ -87,7 +87,7 @@ export function stepZeroObjects({ colors = { cut: [255, 0, 0], score: [0, 0, 255
   // --- engraving
   fill(100, [circle(X + 70, Y + 47, 4.5)]);
   score(circle(X + 70, Y + 47, 4.5));
-  fill(100, [circle(X + 84, Y + 47, 4.5), circle(X + 84, Y + 47, 2.2)]); // ring: the centre must stay clear
+  fill(100, [circle(X + 84, Y + 47, 4.5), circle(X + 84, Y + 47, 2.2)]); // ring: the center must stay clear
   [1, 0.5, 0.25, 0.1].forEach((w, i) => { fill(100, [rect(X + 98 + i * 6, Y + 43, w, 8)]); text(['1', '.5', '.25', '.1'][i], 98 + i * 6 + w / 2, 52.5, 1.7, 'center'); });
   text('MM', 122, 46, 2);
 
@@ -102,14 +102,14 @@ export function stepZeroObjects({ colors = { cut: [255, 0, 0], score: [0, 0, 255
   const image = { kind: 'image', op: 'engrave', M: [rampW, 0, 0, 5, X + gx, Y + 74], wPx: 256, hPx: 1, gray: ramp, url: null };
   text('SMOOTH', gx + rampW + 2.5, 75.2, 2.2);
 
-  // --- rulers: inches above the baseline, millimetres below
+  // --- rulers: inches above the baseline, millimeters below
   const rx = 12, ry = 89;
   line(rx, ry, rx + 5 * IN, ry);
   // quarter inches along the whole ruler; sixteenths only inside the first inch
   for (let i = 0; i <= 80; i++) { if (i % 4 !== 0 && i > 16) continue; const x = rx + (i * IN) / 16; line(x, ry, x, ry - (i % 16 === 0 ? 4 : i % 8 === 0 ? 3 : i % 4 === 0 ? 2.2 : 1.2)); }
   for (let i = 0; i <= 5; i++) text(String(i), rx + i * IN + 0.8, ry - 6.6, 2.2);
   text('IN', rx + 5 * IN + 3.5, ry - 4.5, 2.2);
-  // every 5 mm along the whole ruler; single millimetres only inside the first 10
+  // every 5 mm along the whole ruler; single millimeters only inside the first 10
   for (let i = 0; i <= 125; i++) { if (i % 5 !== 0 && i > 10) continue; line(rx + i, ry, rx + i, ry + (i % 10 === 0 ? 3.2 : i % 5 === 0 ? 2.2 : 1.2)); }
   for (let i = 0; i <= 12; i++) text(String(i * 10), rx + i * 10 + 0.8, ry + 3.6, 1.9);
   text('MM', rx + 5 * IN + 3.5, ry + 2, 2.2);

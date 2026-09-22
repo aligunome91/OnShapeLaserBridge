@@ -1,5 +1,5 @@
-// Pictures (PNG, JPEG, ...) for raster engraving. A picture is kept as 8-bit grey; the laser
-// software turns grey into dots or power when it engraves.
+// Pictures (PNG, JPEG, ...) for raster engraving. A picture is kept as 8-bit gray; the laser
+// software turns gray into dots or power when it engraves.
 
 const MAX_SIDE = 3000; // pixels; 3000 px across 6 in is 500 dpi, as fine as the laser can use
 

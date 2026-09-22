@@ -17,7 +17,7 @@ async function load(name, data) {
 }
 const ops = (part) => part.paths.map((p) => `${p.depth}:${p.op}`).sort();
 
-test('svg: shapes, units, transforms, and colours', async () => {
+test('svg: shapes, units, transforms, and colors', async () => {
   const svg = `<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="4in" height="2in" viewBox="0 0 400 200">
     <style>.cls-1{fill:none;stroke:#ff0000;} .cls-2 { fill:none; stroke:blue }</style>
     <rect class="cls-1" x="0" y="0" width="400" height="200" rx="20"/>

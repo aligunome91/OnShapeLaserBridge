@@ -22,8 +22,8 @@ const GEOMETRY_LAYERS = new Set(['0', 'VISIBLE', 'MODELSKETCH_VISIBLE', 'SKETCHE
 const ONSHAPE_OTHER = /^(ANNOTATION_|BLIND_THREAD|BREAK_LINES|CENTERLINES|CENTERMARKS|DETAIL_VIEW|EXPLODE_LINES|HIDDEN|IMAGES|INVISIBLE_LINES|MODELSKETCH_|PATTERN_CENTERLINES|REGION_ASSOC|SECTION_|SHEETMETAL_|SIDE_THREAD|SURFACE_THREAD|TABLES|TANGENT_|TEXT|VIEW_HATCHES|VIRTUAL_SHARPS|BORDER_|TITLE_BLOCK)/;
 const LOOKS_LIKE_ANNOTATION = /border|title|dimension|^dims?$|annot|hidden|construction|centerline|hatch/i;
 
-// Real part geometry on; borders, title blocks, centre marks and the like off.
-// Layers the tool does not recognise default to on so other CAD software still works.
+// Real part geometry on; borders, title blocks, center marks and the like off.
+// Layers the tool does not recognize default to on so other CAD software still works.
 export function layerDefaultOn(name) {
   const n = name.toUpperCase();
   if (GEOMETRY_LAYERS.has(n)) return true;

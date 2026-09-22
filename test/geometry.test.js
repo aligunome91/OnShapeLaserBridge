@@ -117,7 +117,7 @@ test('dxf: LWPOLYLINE bulges, mirrored-extrusion arcs, and INSERT blocks', () =>
   const mid = segPoint(primSegs(poly[0])[0], 1);
   assert.ok(mid[1] < 0);
 
-  // Arc 0..90 degrees at (3,0) r 1 with extrusion -Z: centre lands at x = -3, arc in the upper-left quadrant
+  // Arc 0..90 degrees at (3,0) r 1 with extrusion -Z: center lands at x = -3, arc in the upper-left quadrant
   const arc = parseDxf(dxf(['0', 'ARC', '8', 'VISIBLE', '10', '3', '20', '0', '40', '1', '50', '0', '51', '90', '230', '-1'])).prims[0];
   assert.ok(dist(arc.c, [-3, 0]) < 1e-9);
   const s = primSegs(arc)[0];
@@ -130,7 +130,7 @@ test('dxf: LWPOLYLINE bulges, mirrored-extrusion arcs, and INSERT blocks', () =>
   assert.ok(dist(ins[0].a, [5, 5]) < 1e-9 && dist(ins[0].b, [5, 7]) < 1e-9);
 });
 
-test('join: gaps are only flagged under half a millimetre', () => {
+test('join: gaps are only flagged under half a millimeter', () => {
   const make = (gap) => { const r = rectLines(0, 0, 40, 20); r[3] = line([0, 20], [0, gap]); return join(r, 0.01); };
   assert.equal(make(0.4).gaps.length, 1);
   assert.equal(make(0.8).gaps.length, 0);

@@ -11,7 +11,7 @@ import { stepZeroObjects, CARD, FIT } from '../src/core/stepzero.js';
 const K = 72 / 25.4;
 const page = { widthMm: DEFAULT_PROFILE.bed.w, heightMm: DEFAULT_PROFILE.bed.h };
 
-// Split the content stream into painted objects: { paint, colour, width, pts }
+// Split the content stream into painted objects: { paint, color, width, pts }
 function painted(bytes) {
   const out = [];
   let stroke = null, fill = null, width = null, pts = [];
@@ -19,7 +19,7 @@ function painted(bytes) {
     if (op === 'RG') stroke = args; else if (op === 'rg') fill = args; else if (op === 'w') width = args[0];
     else if (op === 'm' || op === 'l') pts.push(args);
     else if (op === 'c') pts.push(args.slice(4));
-    else if (op === 'S' || op === 'f*') { out.push({ paint: op, colour: op === 'S' ? stroke : fill, width, pts }); pts = []; }
+    else if (op === 'S' || op === 'f*') { out.push({ paint: op, color: op === 'S' ? stroke : fill, width, pts }); pts = []; }
     else if (op === 'Q') continue; // a placed picture: q ... cm /Im0 Do Q
     else assert.equal(op, 'h', `unexpected operator ${op}`);
   }
@@ -35,7 +35,7 @@ test('pdf: page is exactly the bed, and only path operators are used', () => {
   assert.equal(objs.length, 3);
   for (const o of objs) {
     assert.equal(o.paint, 'S');
-    assert.deepEqual(o.colour, [1, 0, 0]);
+    assert.deepEqual(o.color, [1, 0, 0]);
     assert.equal(o.width, 0.072); // 0.001 in
   }
 });
@@ -66,7 +66,7 @@ test('orientation: the L part is not mirrored or rotated in PDF or SVG', () => {
   assert.ok(parseFloat(first[2]) > 3 + 25, 'hole is at the bottom (SVG Y points down)');
 });
 
-test('svg: true-scale mm page, hairline strokes, exact colours', () => {
+test('svg: true-scale mm page, hairline strokes, exact colors', () => {
   const svg = writeSvg(buildJob(run('curvy.dxf').part).objects, page);
   assert.match(svg, /width="609.6mm" height="304.8mm" viewBox="0 0 609.6 304.8"/);
   assert.equal((svg.match(/<path /g) || []).length, 2);
@@ -80,17 +80,17 @@ test('test card: rasters first, then scores, then cuts with the card outline las
   const objs = painted(writePdf(objects, page));
   const kinds = objs.map((o) => o.paint).join('');
   assert.match(kinds, /^(f\*)+S+$/);
-  const greys = objs.filter((o) => o.paint === 'f*').map((o) => o.colour);
-  assert.ok(greys.every((c) => c[0] === c[1] && c[1] === c[2]), 'fills are neutral grey');
-  assert.deepEqual([...new Set(greys.map((c) => Math.round((1 - c[0]) * 100)))].sort((a, b) => a - b), [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
+  const grays = objs.filter((o) => o.paint === 'f*').map((o) => o.color);
+  assert.ok(grays.every((c) => c[0] === c[1] && c[1] === c[2]), 'fills are neutral gray');
+  assert.deepEqual([...new Set(grays.map((c) => Math.round((1 - c[0]) * 100)))].sort((a, b) => a - b), [10, 20, 30, 40, 50, 60, 70, 80, 90, 100]);
 
-  const colours = objs.filter((o) => o.paint === 'S').map((o) => o.colour.join());
-  assert.ok(colours.lastIndexOf('0,0,1') < colours.indexOf('1,0,0'), 'all blue before any red');
-  const widths = new Set(objs.filter((o) => o.colour.join() === '0,0,1').map((o) => o.width));
+  const colors = objs.filter((o) => o.paint === 'S').map((o) => o.color.join());
+  assert.ok(colors.lastIndexOf('0,0,1') < colors.indexOf('1,0,0'), 'all blue before any red');
+  const widths = new Set(objs.filter((o) => o.color.join() === '0,0,1').map((o) => o.width));
   assert.ok(widths.has(0) && widths.has(0.072) && widths.has(0.252));
 
   const span = (o, k) => (Math.max(...o.pts.map((p) => p[k])) - Math.min(...o.pts.map((p) => p[k]))) / K;
-  const reds = objs.filter((o) => o.colour.join() === '1,0,0');
+  const reds = objs.filter((o) => o.color.join() === '1,0,0');
   const inch = reds.find((o) => Math.abs(span(o, 0) - 25.4) < 1e-3 && Math.abs(span(o, 1) - 25.4) < 1e-3);
   assert.ok(inch, 'a true 1 in square');
   // nested squares: A is written inner-first, B outer-first
@@ -135,7 +135,7 @@ test('choices: engrave survives re-joining, the inside of an engraved shape is l
     assert.deepEqual(part.paths.map((p) => [p.depth, p.op]).sort(), [[0, 'cut'], [1, 'engrave'], [2, 'hole']]);
     const objs = painted(writePdf(build([{ part, pos: [3, 3], rot: 0 }]), page));
     assert.deepEqual(objs.map((o) => o.paint), ['f*', 'S']); // fill first, then the plate outline; the hole edge is not drawn
-    assert.deepEqual(objs[0].colour, [0, 0, 0]);
+    assert.deepEqual(objs[0].color, [0, 0, 0]);
     assert.ok(objs[0].pts.length > 8, 'fill carries the pocket and the hole as one even-odd object');
   }
   // If the student says the hole really is a hole, it is cut, and before the outline.
@@ -186,7 +186,7 @@ test('engrave with an edge: fill first, then a blue line around it and its insid
   const file = load('pocket-sketch.dxf'); // plate > pocket > hole
   const pocket = processPart(file).paths.find((p) => p.depth === 1);
   const as = (op) => painted(writePdf(build([{ part: processPart(file, { ops: Object.fromEntries(pocket.primIds.map((id) => [id, op])) }), pos: [3, 3], rot: 0 }]), page));
-  const col = (o) => o.paint + ':' + o.colour.join('');
+  const col = (o) => o.paint + ':' + o.color.join('');
   assert.deepEqual(as('engrave+score').map(col), ['f*:000', 'S:001', 'S:001', 'S:100']); // fill, pocket edge + hole edge scored, plate cut
   assert.deepEqual(as('engrave+cut').map(col), ['f*:000', 'S:100', 'S:100']); // fill, pocket cut out (before the plate), hole edge left alone
   const cut = as('engrave+cut');
@@ -215,7 +215,7 @@ test('moving a shape inside a part: it shifts by the given amount, stays closed,
   assert.equal(part.paths.length, 3);
 });
 
-test('extra line types: own colour, scores before cuts, cutting ones ordered with the cuts', () => {
+test('extra line types: own color, scores before cuts, cutting ones ordered with the cuts', () => {
   const file = load('pocket-sketch.dxf'); // plate > pocket > hole
   const first = processPart(file);
   const at = (d) => first.paths.find((p) => p.depth === d).primIds;
@@ -223,8 +223,8 @@ test('extra line types: own colour, scores before cuts, cutting ones ordered wit
   const part = processPart(file, { ops });
   const profile = { ...DEFAULT_PROFILE, lines: { 'pen-Green': { rgb: [0, 255, 0], cuts: false }, 'pen-Orange': { rgb: [255, 102, 0], cuts: true } } };
   const objs = painted(writePdf(build([{ part, pos: [3, 3], rot: 0 }], profile), page));
-  assert.deepEqual(objs.map((o) => o.colour.join()), ['0,1,0', '1,0.4,0', '1,0,0']); // green score, then the orange cut (inside), then the red outline
+  assert.deepEqual(objs.map((o) => o.color.join()), ['0,1,0', '1,0.4,0', '1,0,0']); // green score, then the orange cut (inside), then the red outline
   // a line type that is no longer set up falls back to an ordinary score line
   const plain = painted(writePdf(build([{ part, pos: [3, 3], rot: 0 }]), page));
-  assert.deepEqual(plain.map((o) => o.colour.join()), ['0,0,1', '0,0,1', '1,0,0']);
+  assert.deepEqual(plain.map((o) => o.color.join()), ['0,0,1', '0,0,1', '1,0,0']);
 });

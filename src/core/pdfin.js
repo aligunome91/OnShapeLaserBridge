@@ -51,7 +51,7 @@ function* tokens(s) {
 }
 
 const cmyk = (c, m, y, k) => [255 * (1 - c) * (1 - k), 255 * (1 - m) * (1 - k), 255 * (1 - y) * (1 - k)];
-const colourOf = (v) => (v.length === 1 ? [v[0] * 255, v[0] * 255, v[0] * 255] : v.length === 3 ? v.map((x) => x * 255) : v.length === 4 ? cmyk(...v) : [0, 0, 0]);
+const colorOf = (v) => (v.length === 1 ? [v[0] * 255, v[0] * 255, v[0] * 255] : v.length === 3 ? v.map((x) => x * 255) : v.length === 4 ? cmyk(...v) : [0, 0, 0]);
 
 export async function readPdf(arrayBuffer) {
   const bytes = new Uint8Array(arrayBuffer);
@@ -104,10 +104,10 @@ export async function readPdf(arrayBuffer) {
         case 'B': case 'B*': paint(true, true, false); break;
         case 'b': case 'b*': paint(true, true, true); break;
         case 'n': subs = []; cur = null; break; // a clipping path or nothing: not drawn
-        case 'RG': case 'K': case 'G': gs = { ...gs, stroke: colourOf(n) }; break;
-        case 'rg': case 'k': case 'g': gs = { ...gs, fill: colourOf(n) }; break;
-        case 'SC': case 'SCN': if (n.length) gs = { ...gs, stroke: colourOf(n) }; break;
-        case 'sc': case 'scn': if (n.length) gs = { ...gs, fill: colourOf(n) }; break;
+        case 'RG': case 'K': case 'G': gs = { ...gs, stroke: colorOf(n) }; break;
+        case 'rg': case 'k': case 'g': gs = { ...gs, fill: colorOf(n) }; break;
+        case 'SC': case 'SCN': if (n.length) gs = { ...gs, stroke: colorOf(n) }; break;
+        case 'sc': case 'scn': if (n.length) gs = { ...gs, fill: colorOf(n) }; break;
         case 'BT': sawText = true; break;
         case 'EI': ignored.image = (ignored.image || 0) + 1; break;
         case 'Do': ignored['placed object'] = (ignored['placed object'] || 0) + 1; break;

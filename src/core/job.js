@@ -1,7 +1,7 @@
 // Turns placed parts into the ordered list of objects that gets written to PDF or SVG.
 //
 // Export object: { kind:'stroke'|'fill', rgb:[r,g,b], widthMm, subs:[sub] } in sheet
-// coordinates: millimetres, origin at the top-left of the bed, Y pointing down.
+// coordinates: millimeters, origin at the top-left of the bed, Y pointing down.
 
 import { mulT, applyT, transformPrim } from './geom.js';
 import { transformSub } from './path.js';
@@ -20,8 +20,8 @@ export const DEFAULT_PROFILE = {
   defaultUnit: 'in',
 };
 
-// Engraving darkness (percent black) -> the grey written to the file, equal R = G = B.
-export const greyFor = (shade) => { const g = Math.round(255 * (1 - shade / 100)); return [g, g, g]; };
+// Engraving darkness (percent black) -> the gray written to the file, equal R = G = B.
+export const grayFor = (shade) => { const g = Math.round(255 * (1 - shade / 100)); return [g, g, g]; };
 
 // Part coordinates -> a box whose top-left corner is at 0,0, after turning the part by deg
 // (clockwise as seen on screen). This is the one place where Y flips: DXF is Y-up; the sheet
@@ -69,7 +69,7 @@ export function buildJob(placed, profile = DEFAULT_PROFILE) {
         items.push({ op: 'engrave', shade: p.shade, depth: p.depth, sub: subs[0], subs });
       }
       if (p.line) {
-        // Extra line types (profile.lines, keyed "pen-Green" etc.) have their own colour and say whether
+        // Extra line types (profile.lines, keyed "pen-Green" etc.) have their own color and say whether
         // they cut through. One that is no longer set up falls back to an ordinary score line.
         const extra = p.line.startsWith('pen-') ? (profile.lines && profile.lines[p.line]) || { rgb: profile.colors.score, cuts: false } : null;
         items.push({ op: extra ? (extra.cuts ? 'cut' : 'score') : p.line, rgb: extra && extra.rgb, depth: p.depth, sub: transformSub(p.sub, T) });
@@ -78,7 +78,7 @@ export function buildJob(placed, profile = DEFAULT_PROFILE) {
   }
   return orderItems(items).map((it) => (it.image ? { kind: 'image', op: 'engrave', ...it.image } : {
     kind: it.op === 'engrave' ? 'fill' : 'stroke',
-    rgb: it.rgb || (it.op === 'engrave' && it.shade < 100 ? greyFor(it.shade) : profile.colors[it.op]),
+    rgb: it.rgb || (it.op === 'engrave' && it.shade < 100 ? grayFor(it.shade) : profile.colors[it.op]),
     widthMm: profile.hairline,
     op: it.op,
     subs: it.op === 'engrave' ? it.subs : [it.sub], // a stroked open path may have been reversed by ordering

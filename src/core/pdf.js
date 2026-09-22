@@ -1,5 +1,5 @@
 // Minimal vector PDF writer. One page, paths only: no text, fonts, images, transparency,
-// clipping, or colour management. Colours are exact DeviceRGB.
+// clipping, or color management. Colors are exact DeviceRGB.
 
 const K = 72 / 25.4; // points per mm
 

@@ -2,7 +2,7 @@
   LaserBridge page styles.
 
   The look borrows from Wikipedia and epguides: a white page, sections divided by thin rules
-  instead of boxes, serif headings, flat grey buttons, and blue links as the only colour.
+  instead of boxes, serif headings, flat gray buttons, and blue links as the only color.
   Three text sizes: 22px title, 13px body, 12px small print (17px serif for section headings).
 
   Contents: tokens, base, header and setup panel, layout, sidebar sections, buttons,
@@ -24,7 +24,7 @@
   --error: #fee7e6;  --error-edge: #b32424;
   --picked: #e08600; /* selected parts, and the "moving shapes" mode */
   --picked-ink: #a14a00;
-  --cut: #e00000;    /* main.js overwrites these two with the colours from Setup */
+  --cut: #e00000;    /* main.js overwrites these two with the colors from Setup */
   --score: #0030e0;
   --serif: Georgia, "Linux Libertine", "Times New Roman", serif;
   --sans: Arial, Helvetica, sans-serif;
@@ -67,7 +67,7 @@ header h1 { margin: 0; font: 22px/1.2 var(--serif); }
 .bedpanel input { width: 64px; padding: 2px 4px; font-family: var(--mono); font-size: var(--small); }
 .bedpanel select { padding: 2px 4px; }
 
-/* one line type per row: name, colour, key */
+/* one line type per row: name, color, key */
 .extra-row { display: flex; align-items: center; gap: 6px; margin-top: 5px; }
 .extra-row label { font-size: var(--small); color: var(--muted); white-space: nowrap; }
 .extra-row button { padding: 1px 7px; }
@@ -92,7 +92,7 @@ aside { flex: none; width: 360px; display: flex; flex-direction: column; overflo
 .card:not([open]) > summary { margin-bottom: 0; }
 .card p { margin: 4px 0; }
 
-/* message boxes: pale fill with a thick coloured left edge */
+/* message boxes: pale fill with a thick colored left edge */
 .card.warn, .card.bad, .blocked { padding: 8px 10px; background: var(--notice); border: 1px solid var(--soft); border-left: 8px solid var(--notice-edge); }
 .card.bad, .blocked { background: var(--error); border-left-color: var(--error-edge); }
 .card.warn h2 { margin-bottom: 2px; font: bold 13px var(--sans); border-bottom: none; }
@@ -220,7 +220,7 @@ body.editing #view .hit { cursor: move; }
 .help table { position: absolute; right: 0; top: 24px; z-index: 5; padding: 6px 10px; border-spacing: 8px 2px; white-space: nowrap; color: var(--ink); background: #fff; border: 1px solid var(--line); box-shadow: 0 2px 6px rgba(0,0,0,.2); }
 .help td:first-child { font-weight: 600; }
 
-/* ---------- preview (an SVG in millimetres; strokes stay the same width on screen at any zoom) */
+/* ---------- preview (an SVG in millimeters; strokes stay the same width on screen at any zoom) */
 #view { flex: 1; min-height: 0; width: 100%; background: var(--head); border: 1px solid var(--line); touch-action: none; cursor: default; }
 #view.drag, #view.pan { cursor: grabbing; }
 #view path, #view rect, #view .gap { vector-effect: non-scaling-stroke; }

@@ -1,5 +1,5 @@
 import { readVectorFile, processPart, opsFromHints, parseOp, makeOp } from '../core/process.js';
-import { buildJob, partTransform, placedSize, stackedLines, greyFor, DEFAULT_PROFILE } from '../core/job.js';
+import { buildJob, partTransform, placedSize, stackedLines, grayFor, DEFAULT_PROFILE } from '../core/job.js';
 import { applyT } from '../core/geom.js';
 import { writePdf } from '../core/pdf.js';
 import { writeSvg, subToD } from '../core/svg.js';
@@ -11,7 +11,7 @@ import { IMAGE_TYPES, DEFAULT_LOOK, loadImage, renderImage, deflate } from './im
 const PRISTINE = document.documentElement.outerHTML;
 
 const VERSION = '1.2.1';
-const MM_PER_INCH = 25.4; // everything inside LaserBridge is in millimetres; the page talks in inches
+const MM_PER_INCH = 25.4; // everything inside LaserBridge is in millimeters; the page talks in inches
 // The laser setup in use. The bed size can be changed from the header and is remembered on this computer.
 const profile = { ...DEFAULT_PROFILE, bed: { ...DEFAULT_PROFILE.bed } };
 const bedText = () => `${fmt(profile.bed.w / MM_PER_INCH, 2)} × ${fmt(profile.bed.h / MM_PER_INCH, 2)} in`;
@@ -28,8 +28,8 @@ function opName(op) {
   return `Raster engrave${darkness}${edgeText}`;
 }
 
-// Colours are exact RGB values, typed or picked by whoever sets up the laser. (Old settings files named
-// colours; NAMED_PENS reads those.)
+// Colors are exact RGB values, typed or picked by whoever sets up the laser. (Old settings files named
+// colors; NAMED_PENS reads those.)
 const NAMED_PENS = { Red: [255, 0, 0], Blue: [0, 0, 255], Green: [0, 255, 0], Yellow: [255, 255, 0], Magenta: [255, 0, 255], Cyan: [0, 255, 255], Orange: [255, 102, 0], Black: [0, 0, 0] };
 // extras: more line types a shop has set up, each { id, name, rgb, cuts }
 const BUILT_IN = { bed: [24, 12], cut: [255, 0, 0], score: [0, 0, 255], defaultUnit: 'in', extras: [] };
@@ -145,7 +145,7 @@ async function openFiles(files) {
       if (!file.rawPrims.length) throw new Error(file.kind === 'pdf' ? 'No drawn lines were found in it. If it has several pages or placed artwork, save it as SVG instead.' : 'No lines, arcs, or curves were found in it.');
       const entry = newEntry(f.name, file, file.units.unit);
       process(entry);
-      if (file.hints) { entry.ops = opsFromHints(file, entry.part); process(entry); } // colours in the file: red = cut, blue = score, dark fill = engrave
+      if (file.hints) { entry.ops = opsFromHints(file, entry.part); process(entry); } // colors in the file: red = cut, blue = score, dark fill = engrave
       entry.pos = nextSpot(placedSize(entry.part, 0));
       state.entries.push(entry);
     } catch (err) {
@@ -463,7 +463,7 @@ function renderPreview() {
       const selected = state.selPaths.has(pathKey(i, p.id));
       if (p.fill && p.closed) {
         const holes = part.paths.filter((c) => c.parent === p && c.closed && c.op !== 'ignore').map((c) => subToD(c.sub));
-        g.append(svgEl('path', { class: 'fill', d: [d, ...holes].join(' '), 'data-path': p.id, 'data-pid': p.id, style: `fill: rgb(${greyFor(Math.min(p.shade, 87)).join(',')})` })); // never pure black on screen, so lines on top stay visible
+        g.append(svgEl('path', { class: 'fill', d: [d, ...holes].join(' '), 'data-path': p.id, 'data-pid': p.id, style: `fill: rgb(${grayFor(Math.min(p.shade, 87)).join(',')})` })); // never pure black on screen, so lines on top stay visible
       }
       if (selected) g.append(svgEl('path', { class: 'halo', d, 'data-pid': p.id }));
       if (p.line) {
@@ -583,7 +583,7 @@ function selectPart(i, additive) {
 }
 const selectedEntries = () => [...state.selParts].map((i) => state.entries[i]);
 
-// Turn the selected parts to an angle (degrees, clockwise), each about its own centre.
+// Turn the selected parts to an angle (degrees, clockwise), each about its own center.
 function turnTo(e, deg) {
   const before = placedSize(e.part, e.rot);
   e.rot = ((deg % 360) + 360) % 360;
@@ -688,7 +688,7 @@ function setupPointer() {
   const mmPerPx = () => { const r = view.getBoundingClientRect(); return Math.max(viewBox.w / r.width, viewBox.h / r.height); };
   const toMm = (ev) => {
     const r = view.getBoundingClientRect(), k = mmPerPx();
-    // the viewBox is centred in the element (preserveAspectRatio default)
+    // the viewBox is centered in the element (preserveAspectRatio default)
     return [viewBox.x + viewBox.w / 2 + (ev.clientX - r.left - r.width / 2) * k, viewBox.y + viewBox.h / 2 + (ev.clientY - r.top - r.height / 2) * k];
   };
   let spaceDown = false;
@@ -892,7 +892,7 @@ function cleanSettings(raw) {
   if (raw.defaultUnit === 'in' || raw.defaultUnit === 'mm') out.defaultUnit = raw.defaultUnit;
   if (Array.isArray(raw.extras)) {
     out.extras = raw.extras
-      .map((x) => x && { ...x, rgb: asRgb(x.rgb !== undefined ? x.rgb : x.pen) }) // old files named the colour in "pen"
+      .map((x) => x && { ...x, rgb: asRgb(x.rgb !== undefined ? x.rgb : x.pen) }) // old files named the color in "pen"
       .filter((x) => x && x.rgb)
       .slice(0, MAX_EXTRAS)
       .map((x, i) => {
@@ -911,8 +911,8 @@ function cleanSettings(raw) {
   }
   return out;
 }
-// One colour, one meaning: the laser software tells line types apart by colour alone.
-function colourClash(next) {
+// One color, one meaning: the laser software tells line types apart by color alone.
+function colorClash(next) {
   const all = [next.cut, next.score, ...next.extras.map((x) => x.rgb)].map((c) => c.join());
   return new Set(all).size !== all.length;
 }
@@ -920,8 +920,8 @@ function applySettings(change, save = true) {
   const before = settings.bed.join();
   const next = { ...settings, ...cleanSettings(change) };
   $('penNote').hidden = true;
-  if (colourClash(next)) {
-    if (colourClash({ ...settings })) Object.assign(next, { cut: BUILT_IN.cut, score: BUILT_IN.score, extras: [] }); // a broken file: start from the defaults
+  if (colorClash(next)) {
+    if (colorClash({ ...settings })) Object.assign(next, { cut: BUILT_IN.cut, score: BUILT_IN.score, extras: [] }); // a broken file: start from the defaults
     else { Object.assign(next, { cut: settings.cut, score: settings.score, extras: settings.extras }); $('penNote').hidden = false; }
   }
   Object.assign(settings, next);
@@ -935,31 +935,31 @@ function applySettings(change, save = true) {
   $('bedW').value = fmt(settings.bed[0], 2); $('bedH').value = fmt(settings.bed[1], 2);
   for (const b of $('bedPresets').children) b.classList.toggle('on', b.dataset.bed === `${fmt(settings.bed[0], 2)}x${fmt(settings.bed[1], 2)}`);
   $('unitDefault').value = settings.defaultUnit;
-  renderColours();
+  renderColors();
   if (save) { try { localStorage.setItem('laserbridge.settings', JSON.stringify({ ...settings, stamp: baked ? baked.stamp : '' })); } catch (_) { /* storage not available */ } }
   resetConfirmations();
   renderAll();
   if (before !== settings.bed.join()) fitBed();
 }
 
-// A colour control: a colour picker (the browser's own dialog with sliders) and a box for typing exact R, G, B.
-function colourControl(rgb, onPick) {
+// A color control: a color picker (the browser's own dialog with sliders) and a box for typing exact R, G, B.
+function colorControl(rgb, onPick) {
   const wrap = el('span', { class: 'rgb' });
-  const pick = el('input', { type: 'color', value: hexOf(rgb), 'aria-label': 'Pick a colour' });
-  const box = el('input', { type: 'text', value: rgb.join(', '), 'aria-label': 'Red, green, blue, each 0 to 255', title: 'Red, green, blue (0 to 255), or a # colour code', spellcheck: 'false' });
+  const pick = el('input', { type: 'color', value: hexOf(rgb), 'aria-label': 'Pick a color' });
+  const box = el('input', { type: 'text', value: rgb.join(', '), 'aria-label': 'Red, green, blue, each 0 to 255', title: 'Red, green, blue (0 to 255), or a # color code', spellcheck: 'false' });
   pick.onchange = () => onPick(parseRgb(pick.value));
   box.onchange = () => { const v = parseRgb(box.value); if (v) onPick(v); else box.value = rgb.join(', '); };
   wrap.append(pick, box);
   return wrap;
 }
 
-// The colour rows in Setup, and a button for each extra line type next to Vector cut and Vector engrave.
-function renderColours() {
-  const main = $('mainColours');
+// The color rows in Setup, and a button for each extra line type next to Vector cut and Vector engrave.
+function renderColors() {
+  const main = $('mainColors');
   main.textContent = '';
   for (const [key, label] of [['cut', 'Vector cut'], ['score', 'Vector engrave']]) {
     const row = el('div', { class: 'extra-row' });
-    row.append(el('span', { class: 'sub fixed' }, label), colourControl(settings[key], (v) => applySettings({ [key]: v })));
+    row.append(el('span', { class: 'sub fixed' }, label), colorControl(settings[key], (v) => applySettings({ [key]: v })));
     main.append(row);
   }
   const box = $('extras');
@@ -980,7 +980,7 @@ function renderColours() {
     key.onchange = () => patch({ key: key.value });
     const del = el('button', { title: 'Remove this line type' }, '×');
     del.onclick = () => { retarget(`pen-${x.id}`, null); applySettings({ extras: settings.extras.filter((_, k) => k !== i) }); };
-    row.append(name, colourControl(x.rgb, (v) => patch({ rgb: v })), key, cutsLabel, del);
+    row.append(name, colorControl(x.rgb, (v) => patch({ rgb: v })), key, cutsLabel, del);
     box.append(row);
   });
   $('addExtra').disabled = settings.extras.length >= MAX_EXTRAS;
