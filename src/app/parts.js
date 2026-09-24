@@ -47,6 +47,7 @@ export const copyChoices = (entry) => ({
   mirror: entry.mirror,
   open: entry.open,
   img: entry.img && { widthMm: entry.img.widthMm, look: { ...entry.img.look } },
+  text: entry.text && { ...entry.text },
 });
 
 /** Turns a copy made by copyChoices back into a part (its shapes still need processEntry). */

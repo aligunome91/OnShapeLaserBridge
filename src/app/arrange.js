@@ -9,9 +9,11 @@ import { renderAll } from './render.js';
 import { clearSelection, selectedEntries } from './selection.js';
 import { profile, state } from './state.js';
 
-// Changes how a part is turned or mirrored (`change` does that), keeping the part centered where
-// it was.
-function changeAboutCenter(entry, change) {
+/**
+ * Changes a part in a way that changes its size (`change` does that: turning, mirroring, new
+ * words for a text part), keeping the part centered where it was and on the bed.
+ */
+export function changeAboutCenter(entry, change) {
   const sizeBefore = entrySize(entry);
   change();
   const sizeAfter = entrySize(entry);

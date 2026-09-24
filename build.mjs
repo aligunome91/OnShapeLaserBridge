@@ -14,6 +14,9 @@ const bundle = await build({
   format: 'iife', // wrapped so none of its names clash with anything else on the page
   minify: true, // smaller file; the readable version is src/
   target: 'es2019', // runs in browsers a few years old
+  loader: { '.woff': 'binary' }, // font files are built in as bytes (see src/app/fonts.js)
+  // License notices that must travel with every copy (full texts: THIRD-PARTY-LICENSES.md).
+  banner: { js: readFileSync('src/page/notices.txt', 'utf8') },
   write: false,
 });
 const code = bundle.outputFiles[0].text;

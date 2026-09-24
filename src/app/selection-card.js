@@ -8,6 +8,7 @@ import { byId } from './page-helpers.js';
 import { selectedEntries, targetPaths } from './selection.js';
 import { state } from './state.js';
 import { formatNumber, plural } from './text.js';
+import { showTextSettings } from './text-parts.js';
 
 // A box the user is typing in is left alone, so redrawing doesn't overwrite what they are typing.
 const isBeingTypedIn = (id) => document.activeElement === byId(id);
@@ -21,6 +22,7 @@ export function renderSelection() {
   showEngraveSettings(lines);
   byId('partButtons').hidden = partCount === 0;
   showPictureSettings();
+  showTextSettings();
 
   if (partCount) {
     // The turn controls show the angle of the first picked part.
@@ -81,7 +83,8 @@ function showEngraveSettings(lines) {
 
 // The picture settings, shown when a picture is picked. They show the first picked picture's values.
 function showPictureSettings() {
-  const pictures = selectedEntries().filter((entry) => entry.img);
+  // (Text drawn in a font on this computer is also a picture, but has its own settings.)
+  const pictures = selectedEntries().filter((entry) => entry.img && !entry.text);
   byId('imageBox').hidden = pictures.length === 0;
   if (!pictures.length) return;
   const picture = pictures[0].img;

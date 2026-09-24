@@ -10,6 +10,7 @@ import { clearSelection, selectPart } from './selection.js';
 import { renderPanel } from './side-panel.js';
 import { state } from './state.js';
 import { formatNumber, plural, sizeText } from './text.js';
+import { fontName } from './text-parts.js';
 
 /** One row of the parts list: name, size, and a Details link. */
 export function partRow(entry, partNumber) {
@@ -70,6 +71,14 @@ function partDetails(entry, size) {
 // What the size was measured in, with a link to switch between inches and millimeters when the
 // file doesn't say.
 function unitsLine(entry, file, readAgain) {
+  if (entry.text) {
+    const inches = formatNumber(entry.text.capHeightMm / MM_PER_INCH, 3);
+    return createElement(
+      'p',
+      { class: 'hint' },
+      `Text in ${fontName(entry.text.font)}, capital letters ${inches} in tall. Select it to change the words.`,
+    );
+  }
   if (file.kind === 'image') {
     const pixelsPerInch = Math.round(file.wPx / (entry.img.widthMm / MM_PER_INCH));
     return createElement(

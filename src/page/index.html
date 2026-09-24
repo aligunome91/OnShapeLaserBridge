@@ -61,6 +61,7 @@
       </ol>
       <input id="file" type="file" accept=".dxf,.svg,.pdf,.png,.jpg,.jpeg,.gif,.webp,.bmp" multiple hidden>
     </section>
+    <p class="add-text"><button id="addText" class="link">Add text</button>: a name, a label, or a sign.</p>
     <div id="error" class="card bad" hidden></div>
 
     <div id="loaded" hidden>
@@ -93,6 +94,12 @@
           <div class="inline-row"><label class="sub" for="imgContrast">Contrast</label><input id="imgContrast" type="range" min="-50" max="90" step="1"></div>
           <div class="inline-row"><label class="sub" for="imgLevels">Shades</label>
             <select id="imgLevels"><option value="0">Smooth (photo)</option><option value="2">2: black and white</option><option value="3">3</option><option value="4">4</option><option value="6">6</option><option value="8">8</option></select></div>
+        </div>
+        <div id="textBox" hidden>
+          <textarea id="textWords" rows="2" aria-label="Text" spellcheck="false"></textarea>
+          <div class="inline-row"><label class="sub" for="textFont">Font</label><select id="textFont"></select></div>
+          <div class="inline-row"><label class="sub" for="textHeight">Capitals</label><input id="textHeight" type="number" min="0.05" step="0.05"><span class="sub">in tall</span></div>
+          <p id="textNote" class="hint"></p>
         </div>
       </section>
 

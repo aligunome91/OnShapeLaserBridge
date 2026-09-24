@@ -35,6 +35,7 @@ export const settings = { ...BUILT_IN_SETTINGS };
  *                (the flip happens before the turn; see arrange.js)
  *     open       whether its Details are showing in the parts list
  *     img        for pictures only: { widthMm, look } (see pictures.js)
+ *     text       for text parts only: { words, font, capHeightMm } (see text-parts.js)
  *     part       the finished shapes, worked out from all of the above (see processEntry in parts.js)
  *   }
  *

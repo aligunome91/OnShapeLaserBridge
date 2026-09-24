@@ -135,10 +135,10 @@ button.mini::after { content: "]"; color: var(--muted); }
 /* ---------- form fields */
 input[type=number], input[type=text], select { background: #fff; border: 1px solid var(--line); border-radius: 0; }
 input[type=range] { width: 100%; }
-#shadeBox, #angleBox, #imgWidth, #moveX, #moveY { padding: 2px 4px; font-family: var(--mono); font-size: var(--small); }
+#shadeBox, #angleBox, #imgWidth, #textHeight, #moveX, #moveY { padding: 2px 4px; font-family: var(--mono); font-size: var(--small); }
 #shadeBox { width: 52px; }
 #angleBox, #moveX, #moveY { width: 62px; }
-#imgWidth { width: 70px; }
+#imgWidth, #textHeight { width: 70px; }
 #imgLevels { flex: 1; padding: 2px 4px; }
 #tolValue { font-family: var(--mono); font-size: var(--small); }
 
@@ -157,8 +157,11 @@ input[type=range] { width: 100%; }
 .swatch.ignore { border-color: #b5bcc6; }
 .swatch.engrave { width: 14px; border-top: 10px solid #000; }
 
-#edgeRow, #imageBox { margin-top: 8px; padding-top: 2px; border-top: 1px solid var(--line); }
-#edgeRow .sub, #imageBox .sub { min-width: 64px; }
+#edgeRow, #imageBox, #textBox { margin-top: 8px; padding-top: 2px; border-top: 1px solid var(--line); }
+#edgeRow .sub, #imageBox .sub, #textBox .sub { min-width: 64px; }
+#textWords { display: block; width: 100%; margin-top: 6px; padding: 3px 5px; resize: vertical; background: #fff; border: 1px solid var(--line); border-radius: 0; }
+#textFont { flex: 1; min-width: 0; }
+.add-text { margin: 6px 0 0; font-size: var(--small); color: var(--muted); }
 #edgeButtons { flex: 1; }
 #edgeButtons button { flex: 1; justify-content: center; padding: 3px 6px; font-size: var(--small); }
 #edgeButtons .swatch { width: 14px; }
