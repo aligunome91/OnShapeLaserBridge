@@ -238,7 +238,7 @@ body.editing #view .hit { cursor: move; }
 #view .ignore { fill: none; stroke: #c3c9d2; stroke-width: 1.2; }
 #view .hole { fill: none; stroke: #7b8594; stroke-width: 1.2; stroke-dasharray: 2 3; }
 #view .fill { fill: #222; fill-rule: evenodd; stroke: none; cursor: pointer; }
-#view .hit { fill: none; stroke: transparent; stroke-width: 12; pointer-events: stroke; cursor: pointer; } /* wide invisible line, easier to click */
+#view .hit { fill: none; stroke: transparent; stroke-width: 16; pointer-events: stroke; cursor: pointer; } /* wide invisible line, easier to click */
 #view .halo { fill: none; stroke: #ffc400; stroke-width: 7; stroke-opacity: .75; stroke-linejoin: round; }
 
 /* parts: the handle is the part's bounding box */

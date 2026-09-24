@@ -20,7 +20,9 @@ import { lineKey, state } from './state.js';
 import { applyVisibleArea, visibleArea } from './zoom.js';
 
 // The mouse has to move this many pixels before a press counts as a drag instead of a click.
-const DRAG_THRESHOLD_PIXELS = 4;
+// A laptop trackpad slides a few pixels while it is pressed down; at 4 pixels, a click on a line
+// often turned into a tiny drag that moved the whole part instead of picking the line.
+const DRAG_THRESHOLD_PIXELS = 10;
 
 // Zoom limits: the preview never shows less than 0.5 mm across, or more than 5 m.
 const MIN_VISIBLE_MM = 0.5;
