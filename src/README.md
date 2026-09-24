@@ -41,6 +41,7 @@ without a browser.
 | `spline.js` | Turns DXF spline curves into ordinary curves. |
 | `units.js` | Guesses whether a DXF is in inches or millimeters, and which layers to show. |
 | `text.js` | Turns typed words into letter shapes (for Add text), as if they had been read from a drawing. |
+| `font-file.js` | Reads a font file from the computer (handed over by Chrome), including one font out of a Mac font collection (.ttc). |
 
 ### shapes/: working out the part
 
@@ -77,9 +78,10 @@ without a browser.
 | `parts.js` | Making a new part, copying one, finding room for it on the bed. |
 | `pictures.js` | Pictures for raster engraving: turning them gray, brightness, contrast. |
 | `text-parts.js` | Add text: making a text part and changing its words, font, and size. |
-| `fonts.js` | The fonts Add text offers: five built in, plus common fonts found on the computer. |
+| `fonts.js` | The fonts Add text offers: five built in, plus common fonts found on the computer (real letter shapes in Chrome, a picture elsewhere). |
 | `line-types.js` | Setting lines to Vector cut, Vector engrave, Raster engrave, or Skip. |
-| `arrange.js` | Turning, nudging, removing, copying, and pasting parts. |
+| `arrange.js` | Turning, mirroring, lining up, spacing out, grouping, nudging, removing, copying, and pasting parts. |
+| `groups.js` | Groups: parts that stick together. Which parts go with which, and the box around them. |
 | `move-shapes.js` | Moving one shape inside a part (in Advanced). |
 | `selection.js` | Which lines or parts are picked. |
 | `history.js` | Undo and redo, and what happens after every change. |

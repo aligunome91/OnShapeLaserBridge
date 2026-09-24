@@ -2,6 +2,7 @@
 // what LaserBridge read from the file and what it did to it.
 
 import { MM_PER_INCH, UNIT_NAMES } from './constants.js';
+import { groupLabels } from './groups.js';
 import { markChangedAndRender } from './history.js';
 import { lineTypeName } from './line-types.js';
 import { createElement } from './page-helpers.js';
@@ -36,7 +37,12 @@ export function partRow(entry, partNumber) {
   const sizeInInches = `${formatNumber(size[0] / MM_PER_INCH, 2)} × ${formatNumber(size[1] / MM_PER_INCH, 2)} in`;
   // Say so when a part is mirrored: a part flipped by accident is an easy mistake to miss.
   const mirrored = entry.mirror ? ', mirrored' : '';
-  head.append(name, createElement('span', { class: 'part-size' }, sizeInInches + mirrored), details);
+  const grouped = entry.group ? `, group ${groupLabels().get(entry.group)}` : '';
+  head.append(
+    name,
+    createElement('span', { class: 'part-size' }, sizeInInches + mirrored + grouped),
+    details,
+  );
   row.append(head);
   if (entry.open) row.append(partDetails(entry, size));
   return row;

@@ -33,6 +33,7 @@ export const settings = { ...BUILT_IN_SETTINGS };
  *     rot        how far the part is turned, in degrees clockwise
  *     mirror     '' if not mirrored, 'x' if flipped left to right, 'y' if flipped top to bottom
  *                (the flip happens before the turn; see arrange.js)
+ *     group      a number shared by the parts grouped with it, or 0 (see groups.js)
  *     open       whether its Details are showing in the parts list
  *     img        for pictures only: { widthMm, look } (see pictures.js)
  *     text       for text parts only: { words, font, capHeightMm } (see text-parts.js)

@@ -8,7 +8,16 @@
 import { outlineTextPrims, singleLineTextPrims, textFile } from '../read/text.js';
 import { opsFromColors } from '../shapes/process-part.js';
 import { MM_PER_INCH } from './constants.js';
-import { BUILT_IN_FONTS, SINGLE_LINE_FONT, builtInFont, fontsOnThisComputer } from './fonts.js';
+import {
+  BUILT_IN_FONTS,
+  SINGLE_LINE_FONT,
+  builtInFont,
+  canReadComputerFonts,
+  computerFontOutlines,
+  computerFontTried,
+  fontsOnThisComputer,
+  readComputerFont,
+} from './fonts.js';
 import { markChanged, markChangedAndRender } from './history.js';
 import { changeAboutCenter } from './arrange.js';
 import { byId, createElement } from './page-helpers.js';
@@ -50,7 +59,7 @@ export function addText() {
 function makeLetters(entry, op) {
   const { words, font, capHeightMm } = entry.text;
   entry.name = words.split('\n')[0].trim().slice(0, 24) || 'Text';
-  if (font.startsWith(COMPUTER_PREFIX)) {
+  if (letterKind(font) === 'picture') {
     const picture = textPicture(font.slice(COMPUTER_PREFIX.length), words, capHeightMm);
     entry.file = picture.file;
     // Black and white (2 shades), so the edges of the letters stay crisp.
@@ -59,7 +68,7 @@ function makeLetters(entry, op) {
     const prims =
       font === SINGLE_LINE_FONT.id
         ? singleLineTextPrims(words, capHeightMm)
-        : outlineTextPrims(builtInFont(font) || builtInFont('sans'), words, capHeightMm);
+        : outlineTextPrims(outlineFont(font), words, capHeightMm);
     entry.file = textFile(prims, op);
     delete entry.img;
   }
@@ -75,9 +84,20 @@ function makeLetters(entry, op) {
   }
 }
 
-// Three kinds of letters: outlines (built-in fonts), single lines, and pictures (fonts on this computer).
-const letterKind = (fontId) =>
-  fontId === SINGLE_LINE_FONT.id ? 'single' : fontId.startsWith(COMPUTER_PREFIX) ? 'picture' : 'outline';
+// The opentype.js font for a font id: built in, or on this computer with its letter shapes read
+// (see readComputerFont). An unknown font gets the built-in sans.
+const outlineFont = (fontId) =>
+  (fontId.startsWith(COMPUTER_PREFIX)
+    ? computerFontOutlines(fontId.slice(COMPUTER_PREFIX.length))
+    : builtInFont(fontId)) || builtInFont('sans');
+
+// Three kinds of letters: outlines (built-in fonts, and fonts on this computer in Chrome), single
+// lines, and pictures (fonts on this computer in other browsers).
+function letterKind(fontId) {
+  if (fontId === SINGLE_LINE_FONT.id) return 'single';
+  if (!fontId.startsWith(COMPUTER_PREFIX)) return 'outline';
+  return computerFontOutlines(fontId.slice(COMPUTER_PREFIX.length)) ? 'outline' : 'picture';
+}
 
 // What each kind starts as: outlines are raster engraved (filled in); single lines are vector
 // engraved, including closed ones like O (LaserBridge would otherwise cut closed shapes).
@@ -177,10 +197,13 @@ export function fontName(fontId) {
   return [...BUILT_IN_FONTS, SINGLE_LINE_FONT].find((font) => font.id === fontId)?.name || fontId;
 }
 
-/** The one picked text part, or null. The text settings only show when exactly one is picked. */
+/**
+ * The one picked text part, or null. The text settings only show when exactly one text part is
+ * picked, which may be along with other parts (a name grouped with its tag).
+ */
 export function pickedTextPart() {
-  const picked = selectedEntries();
-  return picked.length === 1 && picked[0].text ? picked[0] : null;
+  const picked = selectedEntries().filter((entry) => entry.text);
+  return picked.length === 1 ? picked[0] : null;
 }
 
 // The font menu: built-in fonts first, then fonts found on this computer. Filled in the first
@@ -193,7 +216,8 @@ function fillFontMenu() {
   }
   const found = fontsOnThisComputer();
   if (found.length) {
-    const group = createElement('optgroup', { label: 'On this computer (raster engrave only)' });
+    const label = canReadComputerFonts() ? 'On this computer' : 'On this computer (raster engrave only)';
+    const group = createElement('optgroup', { label });
     for (const name of found) group.append(createElement('option', { value: COMPUTER_PREFIX + name }, name));
     menu.append(group);
   }
@@ -213,8 +237,19 @@ export function showTextSettings() {
   }
   const builtIn = [...BUILT_IN_FONTS, SINGLE_LINE_FONT].find((known) => known.id === font);
   byId('textNote').textContent = font.startsWith(COMPUTER_PREFIX)
-    ? 'Fonts on this computer can only be raster engraved. For cutting or vector engraving, pick a font from the top of the list.'
+    ? computerFontNote(font)
     : (builtIn && builtIn.note) || '';
+}
+
+// The note under the menu for a font on this computer.
+function computerFontNote(fontId) {
+  if (letterKind(fontId) === 'outline') {
+    return 'Letter shapes from this computer: they can be engraved, vector engraved, or cut. If the letters touch, engrave them rather than cut them.';
+  }
+  if (canReadComputerFonts()) {
+    return 'Chrome could not get this font’s letter shapes (or seeing fonts was not allowed), so it can only be raster engraved. For cutting or vector engraving, pick a font from the top of the list.';
+  }
+  return 'In this browser, fonts on this computer can only be raster engraved. Chrome can cut and vector engrave them. Or pick a font from the top of the list.';
 }
 
 /** Connects "Add text" and the text settings. Called once when the page starts. */
@@ -227,7 +262,18 @@ export function setupTextControls() {
   // Letters update while typing; leaving the box saves one undo step.
   byId('textWords').oninput = () => change({ words: byId('textWords').value }, false);
   byId('textWords').onchange = () => markChanged();
-  byId('textFont').onchange = () => change({ font: byId('textFont').value });
+  byId('textFont').onchange = async () => {
+    const font = byId('textFont').value;
+    // In Chrome, get the letter shapes of a font on this computer first (Chrome may ask to allow it).
+    if (font.startsWith(COMPUTER_PREFIX)) {
+      const name = font.slice(COMPUTER_PREFIX.length);
+      if (canReadComputerFonts() && !computerFontTried(name)) {
+        byId('textNote').textContent = 'Getting the letter shapes from this computer…';
+      }
+      await readComputerFont(name);
+    }
+    change({ font });
+  };
   byId('textHeight').onchange = () => {
     const inches = parseFloat(byId('textHeight').value);
     if (inches > 0) change({ capHeightMm: inches * MM_PER_INCH });

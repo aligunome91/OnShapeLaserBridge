@@ -9,6 +9,7 @@
 //                        on and lines picked, nudge those shapes instead
 //   Ctrl+Z, Ctrl+Shift+Z, Ctrl+Y   undo, redo, redo
 //   Ctrl+C, Ctrl+V       copy and paste parts
+//   Ctrl+G, Ctrl+Shift+G group, ungroup the picked parts
 //   Ctrl+A               pick all parts
 //   Esc                  pick nothing
 //   Space (held)         drag to look around
@@ -16,13 +17,16 @@
 
 import {
   copySelected,
+  groupSelected,
   mirrorSelected,
   nudgeSelected,
   paste,
   removeSelected,
   turnSelected,
+  ungroupSelected,
 } from './arrange.js';
 import { LINE_TYPE_KEYS } from './constants.js';
+import { biggestFirst } from './groups.js';
 import { redo, undo } from './history.js';
 import { setLineType } from './line-types.js';
 import { setSpaceHeld } from './mouse.js';
@@ -116,10 +120,14 @@ function handleCtrlKey(event, key) {
   } else if (key === 'v' && state.clipboard.length) {
     event.preventDefault();
     paste();
+  } else if (key === 'g' && state.selectedParts.size) {
+    event.preventDefault();
+    if (event.shiftKey) ungroupSelected();
+    else groupSelected();
   } else if (key === 'a' && state.entries.length) {
     event.preventDefault();
     state.selectedLines.clear();
-    state.selectedParts = new Set(state.entries.map((entry, partNumber) => partNumber));
+    state.selectedParts = new Set(biggestFirst(state.entries.map((entry, partNumber) => partNumber)));
     renderAll();
   }
 }

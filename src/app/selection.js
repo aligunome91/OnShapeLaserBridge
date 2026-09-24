@@ -1,5 +1,6 @@
 // Which lines or parts are picked, and what the line type buttons will change.
 
+import { withItsGroup } from './groups.js';
 import { renderAll } from './render.js';
 import { lineKey, state } from './state.js';
 
@@ -26,10 +27,24 @@ export function toggleInSelection(selection, item, adding) {
   if (!wasTheOnlyOne) selection.add(item);
 }
 
-/** Picks a whole part (by its position in the parts list), as a click would. */
+/**
+ * Picks a whole part (by its position in the parts list), as a click would. A part in a group
+ * brings the rest of its group with it.
+ */
 export function selectPart(partNumber, adding) {
   state.selectedLines.clear();
-  toggleInSelection(state.selectedParts, partNumber, adding);
+  const members = withItsGroup(partNumber);
+  const wasSelected = state.selectedParts.has(partNumber);
+  if (adding) {
+    for (const member of members) {
+      if (wasSelected) state.selectedParts.delete(member);
+      else state.selectedParts.add(member);
+    }
+  } else {
+    const wasTheOnlyOne = wasSelected && state.selectedParts.size === members.length;
+    state.selectedParts.clear();
+    if (!wasTheOnlyOne) members.forEach((member) => state.selectedParts.add(member));
+  }
   renderAll();
 }
 

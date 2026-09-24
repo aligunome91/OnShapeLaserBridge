@@ -4,10 +4,12 @@
 // work on every computer. They give real letter outlines, which can be engraved or cut.
 // All are free fonts under the SIL Open Font License, from Google Fonts via the Fontsource project.
 //
-// Fonts on this computer are whatever the student's computer has. The browser can draw with them
-// but won't hand over their outlines, so they are drawn as a picture: raster engrave only.
+// Fonts on this computer are whatever the student's computer has. Chrome (and Edge) can hand over
+// their letter shapes once the student allows it, so they work like built-in fonts. Safari and
+// Firefox can only draw with them, so there the text is drawn as a picture: raster engrave only.
 
 import opentype from 'opentype.js';
+import { readFontFile } from '../read/font-file.js';
 import merriweather from '@fontsource/merriweather/files/merriweather-latin-700-normal.woff';
 import oswald from '@fontsource/oswald/files/oswald-latin-600-normal.woff';
 import pacifico from '@fontsource/pacifico/files/pacifico-latin-400-normal.woff';
@@ -91,4 +93,51 @@ export function fontsOnThisComputer() {
     fallbacks.some(([fallback, width]) => widthIn(`"${name}", ${fallback}`) !== width),
   );
   return computerFonts;
+}
+
+/** Whether this browser can hand over the letter shapes of fonts on the computer (Chrome and Edge can). */
+export const canReadComputerFonts = () => typeof window.queryLocalFonts === 'function';
+
+// Fonts on this computer read so far: the font read by opentype.js, or null if it couldn't be read.
+const computerFontShapes = new Map();
+
+// Chrome's list of the fonts on this computer, once asked for.
+let computerFontList = null;
+
+/** Whether readComputerFont has already tried this font (so reading it again is quick). */
+export const computerFontTried = (name) => computerFontShapes.has(name);
+
+/** The letter shapes of a font on this computer, if readComputerFont has read them. */
+export const computerFontOutlines = (name) => computerFontShapes.get(name) || null;
+
+/**
+ * Asks Chrome for a font on this computer and reads its letter shapes. The first time, Chrome asks
+ * the student whether LaserBridge may see their fonts.
+ * Call it straight from a click or menu change: Chrome only asks while the student is doing something.
+ * @returns {Promise<boolean>} true if the letter shapes can be used
+ */
+export async function readComputerFont(name) {
+  if (computerFontShapes.has(name)) return Boolean(computerFontShapes.get(name));
+  if (!canReadComputerFonts()) return false;
+  let faces;
+  try {
+    // The list of fonts takes Chrome a few seconds the first time, so it is only asked for once.
+    if (!computerFontList) computerFontList = window.queryLocalFonts();
+    faces = (await computerFontList).filter((face) => face.family === name);
+  } catch (error) {
+    computerFontList = null; // ask again next time
+    return false; // not allowed (the student said no, or the page is inside a frame that can't ask)
+  }
+  // The plain style, as drawn by the browser when the font is used for a picture.
+  const face = faces.find((each) => /^(regular|roman|book|normal|medium)$/i.test(each.style)) || faces[0];
+  let font = null;
+  if (face) {
+    try {
+      font = readFontFile(await (await face.blob()).arrayBuffer(), face.postscriptName);
+    } catch (error) {
+      font = null;
+    }
+  }
+  computerFontShapes.set(name, font);
+  return Boolean(font);
 }

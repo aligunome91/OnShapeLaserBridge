@@ -13,6 +13,7 @@ import { grayFor } from '../write/build-job.js';
 import { MM_PER_INCH } from './constants.js';
 import { findLayoutProblems } from './download-checks.js';
 import { gapOnBed, listGaps } from './gaps.js';
+import { pickedUnits, unitBox, withItsGroup } from './groups.js';
 import { extraLineTypeFor } from './line-types.js';
 import { byId, createSvgElement } from './page-helpers.js';
 import { entryTransform } from './parts.js';
@@ -42,7 +43,13 @@ export function renderPreview() {
   view.append(createSvgElement('g', { id: 'ruler' }));
 
   const { off } = findLayoutProblems();
-  state.entries.forEach((entry, partNumber) => view.append(drawPart(entry, partNumber, off.includes(entry))));
+  // The part (or group) picked first stays still when lining up; it gets a solid outline.
+  const units = pickedUnits();
+  const anchor = new Set(units.length > 1 ? units[0] : []);
+  state.entries.forEach((entry, partNumber) =>
+    view.append(drawPart(entry, partNumber, off.includes(entry), anchor.has(partNumber))),
+  );
+  drawGroupBoxes(view);
 
   view.append(createSvgElement('g', { id: 'markers' }));
   renderMarkers();
@@ -51,10 +58,14 @@ export function renderPreview() {
 
 // One part: a group holding its outline box (for clicking and dragging), its picture if it is one,
 // and its lines.
-function drawPart(entry, partNumber, isOffBed) {
+function drawPart(entry, partNumber, isOffBed, isAnchor) {
   const { part } = entry;
+  const classes = ['part'];
+  if (state.selectedParts.has(partNumber)) classes.push('selected');
+  if (isAnchor) classes.push('anchor');
+  if (isOffBed) classes.push('off');
   const group = createSvgElement('g', {
-    class: `part${state.selectedParts.has(partNumber) ? ' selected' : ''}${isOffBed ? ' off' : ''}`,
+    class: classes.join(' '),
     'data-part': partNumber,
     transform: transformAttribute(entryTransform(entry)),
   });
@@ -101,6 +112,27 @@ function drawPart(entry, partNumber, isOffBed) {
   }
   group.append(...onTop);
   return group;
+}
+
+// A dotted box around each group, so it is clear which parts stick together.
+function drawGroupBoxes(view) {
+  const drawn = new Set();
+  state.entries.forEach((entry, partNumber) => {
+    if (!entry.group || drawn.has(entry.group)) return;
+    drawn.add(entry.group);
+    const unit = withItsGroup(partNumber);
+    const [left, top, right, bottom] = unitBox(unit);
+    const pad = 1.5; // mm, so the box doesn't sit right on the parts' lines
+    view.append(
+      createSvgElement('rect', {
+        class: `group-box${state.selectedParts.has(partNumber) ? ' selected' : ''}`,
+        x: left - pad,
+        y: top - pad,
+        width: right - left + 2 * pad,
+        height: bottom - top + 2 * pad,
+      }),
+    );
+  });
 }
 
 // The gray fill of a raster engraving. Shapes directly inside it are added to the same SVG path;

@@ -2,7 +2,16 @@
 // area, the line type card, picture settings, and the toolbar above the preview.
 // (Setup, Advanced, and Download have their own files.)
 
-import { alignSelected, mirrorSelected, removeSelected, setAngle, turnSelected } from './arrange.js';
+import {
+  alignSelected,
+  groupSelected,
+  mirrorSelected,
+  removeSelected,
+  setAngle,
+  spaceSelected,
+  turnSelected,
+  ungroupSelected,
+} from './arrange.js';
 import { MM_PER_INCH } from './constants.js';
 import { renderDownloadChecks } from './download-checks.js';
 import { markChangedAndRender, redo, undo } from './history.js';
@@ -71,8 +80,27 @@ export function setupLineTypeCard() {
   };
 
   setupPictureSettings();
-  for (const button of byId('alignRow').querySelectorAll('button'))
+  setupArrangeButtons();
+}
+
+// Line up, Center on it, Space out, Group, and Ungroup, shown when two or more parts are picked.
+function setupArrangeButtons() {
+  for (const button of byId('alignRow').querySelectorAll('button[data-edge]'))
     button.onclick = () => alignSelected(button.dataset.edge);
+  // An empty gap box means even gaps; a number is the gap in inches.
+  for (const button of byId('spaceButtons').children) {
+    button.onclick = () => {
+      const inches = parseFloat(byId('spaceGap').value);
+      const evenGaps = !(inches >= 0);
+      if (!spaceSelected(button.dataset.space, evenGaps ? null : inches * MM_PER_INCH) && evenGaps) {
+        byId('spaceHint').textContent =
+          'They don’t fit between the first and last without overlapping. Type a gap instead.';
+      }
+    };
+  }
+  byId('spaceGap').oninput = renderSelection; // the hint and buttons depend on the gap
+  byId('group').onclick = groupSelected;
+  byId('ungroup').onclick = ungroupSelected;
 }
 
 // Width, brightness, contrast, shades, and invert, for the picked pictures.

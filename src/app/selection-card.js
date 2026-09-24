@@ -3,6 +3,7 @@
 
 import { parseOp } from '../shapes/laser-ops.js';
 import { MM_PER_INCH } from './constants.js';
+import { groupLabels, pickedUnits } from './groups.js';
 import { lineTypeName } from './line-types.js';
 import { byId } from './page-helpers.js';
 import { selectedEntries, targetPaths } from './selection.js';
@@ -21,10 +22,7 @@ export function renderSelection() {
   showLineTypeButtons(lines);
   showEngraveSettings(lines);
   byId('partButtons').hidden = partCount === 0;
-  // Align shows once two or more parts are picked; the first one picked stays still.
-  byId('alignRow').hidden = partCount < 2;
-  if (partCount >= 2)
-    byId('alignTitle').textContent = `Line up with ${selectedEntries()[0].name} (picked first):`;
+  showArrangeSettings();
   showPictureSettings();
   showTextSettings();
 
@@ -47,9 +45,37 @@ export function renderSelection() {
   document.body.classList.toggle('editing', state.editingShapes);
 }
 
+// Lining up, spacing out, and grouping: shown once two or more parts (or groups) are picked, or a
+// group is. The first one picked stays still when lining up; it has a solid outline on the bed.
+function showArrangeSettings() {
+  const units = pickedUnits();
+  const anyGrouped = selectedEntries().some((entry) => entry.group);
+  byId('arrangeBox').hidden = units.length < 2 && !anyGrouped;
+  byId('alignRow').hidden = units.length < 2;
+  byId('group').hidden = units.length < 2;
+  byId('ungroup').hidden = !anyGrouped;
+  if (units.length < 2) return;
+  byId('alignTitle').textContent = `Line up with ${unitName(units[0])} (solid outline):`;
+  const evenGaps = byId('spaceGap').value === '';
+  for (const button of byId('spaceButtons').children) button.disabled = evenGaps && units.length < 3;
+  byId('spaceHint').textContent = evenGaps
+    ? units.length < 3
+      ? 'Type a gap to put these side by side, or pick three or more to spread them out evenly.'
+      : 'Even gaps: the first and last stay still. Or type a gap.'
+    : 'The leftmost (or top) one stays still; the others follow it with this gap between.';
+}
+
+// What to call a unit on the page: the part's name, or "group 2".
+function unitName(unit) {
+  const entry = state.entries[unit[0]];
+  return entry.group && unit.length > 1 ? `group ${groupLabels().get(entry.group)}` : entry.name;
+}
+
 // "Part selected: bracket", "3 parts selected", "2 lines selected: Vector cut", or an invitation.
 function selectionTitle(lines, partCount) {
   if (partCount === 1) return `Part selected: ${state.entries[[...state.selectedParts][0]].name}`;
+  const units = pickedUnits();
+  if (partCount && units.length === 1) return `Group selected: ${plural(partCount, 'part', 'parts')}`;
   if (partCount) return `${partCount} parts selected`;
   if (lines.length) {
     const lineTypes = new Set(lines.map((line) => line.path.op));

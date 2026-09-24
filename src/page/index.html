@@ -80,15 +80,30 @@
           <button data-op="auto" class="link reset">Reset</button>
         </div>
         <p id="selNote" class="hint"></p>
-        <div id="alignRow" hidden>
-          <span class="sub" id="alignTitle"></span>
+        <div id="arrangeBox" hidden>
+          <div id="alignRow">
+            <span class="sub" id="alignTitle"></span>
+            <div class="row">
+              <div class="seg" id="alignAcross">
+                <button data-edge="left">Left</button><button data-edge="center">Center</button><button data-edge="right">Right</button>
+              </div>
+              <div class="seg" id="alignUpDown">
+                <button data-edge="top">Top</button><button data-edge="middle">Middle</button><button data-edge="bottom">Bottom</button>
+              </div>
+              <button data-edge="both" title="Center across and up and down: a name in the middle of a tag">Center on it</button>
+            </div>
+            <div class="inline-row">
+              <span class="sub">Space out</span>
+              <div class="seg" id="spaceButtons">
+                <button data-space="across">↔ Across</button><button data-space="upDown">↕ Up and down</button>
+              </div>
+              <span class="inline-row"><label class="sub" for="spaceGap">gap</label><input id="spaceGap" type="number" min="0" step="0.0625" placeholder="even" aria-label="Gap between parts in inches"><span class="sub">in</span></span>
+            </div>
+            <p class="hint" id="spaceHint"></p>
+          </div>
           <div class="row">
-            <div class="seg" id="alignAcross">
-              <button data-edge="left">Left</button><button data-edge="center">Center</button><button data-edge="right">Right</button>
-            </div>
-            <div class="seg" id="alignUpDown">
-              <button data-edge="top">Top</button><button data-edge="middle">Middle</button><button data-edge="bottom">Bottom</button>
-            </div>
+            <button id="group" title="Group (Ctrl+G): the parts move, turn, and line up as one">Group</button>
+            <button id="ungroup" title="Ungroup (Ctrl+Shift+G)">Ungroup</button>
           </div>
         </div>
         <div id="edgeRow" hidden>
@@ -227,6 +242,7 @@
           <tr><td>X, C, V, B</td><td>skip, vector cut, vector engrave, raster engrave (black)</td></tr>
           <tr><td>R, Delete</td><td>turn 90°, remove the selected parts</td></tr>
           <tr><td>M, Shift+M</td><td>mirror the selected parts left to right, top to bottom</td></tr>
+          <tr><td>Ctrl+G, Ctrl+Shift+G</td><td>group, ungroup the selected parts</td></tr>
           <tr><td>Ctrl+C, Ctrl+V</td><td>copy and paste parts</td></tr>
           <tr><td>Ctrl+Z, Ctrl+Shift+Z</td><td>undo, redo</td></tr>
           <tr><td>Ctrl+A, Esc</td><td>select all parts, select nothing</td></tr>

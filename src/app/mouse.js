@@ -9,6 +9,7 @@
 //   scroll wheel          zoom
 
 import { applyTransform } from '../shapes/geometry.js';
+import { biggestFirst, withItsGroup } from './groups.js';
 import { markChangedAndRender } from './history.js';
 import { bedToPartDirection, moveShapes } from './move-shapes.js';
 import { byId, createSvgElement } from './page-helpers.js';
@@ -140,11 +141,12 @@ function continueDrag(event) {
 function beginDragging() {
   const view = byId('view');
   if (drag.mode === 'part') {
-    // Dragging a part that isn't picked picks just that one first (Shift keeps the others).
+    // Dragging a part that isn't picked picks just that one (and its group) first. Shift keeps
+    // the others.
     if (!state.selectedParts.has(drag.part)) {
       state.selectedLines.clear();
       if (!drag.shift) state.selectedParts.clear();
-      state.selectedParts.add(drag.part);
+      withItsGroup(drag.part).forEach((partNumber) => state.selectedParts.add(partNumber));
       renderAll();
     }
     // Remember where every picked part started.
@@ -211,8 +213,8 @@ function stretchBox(corner) {
 }
 
 /**
- * Picks what is inside a box on the bed: the whole parts inside it if there are any, otherwise
- * the lines that are entirely inside it.
+ * Picks what is inside a box on the bed: the whole parts inside it (with their groups) if there
+ * are any, otherwise the lines that are entirely inside it.
  * @param {number[]} box      [left, top, right, bottom] in mm
  * @param {boolean} adding    Shift was held: add to what is already picked
  * @param {boolean} linesOnly pick lines even if whole parts are inside
@@ -226,8 +228,9 @@ function selectInsideBox(box, adding, linesOnly) {
         .filter((n) => n >= 0);
   if (!adding) clearSelection();
   if (wholeParts.length) {
+    // A group comes whole, and the biggest piece is picked first so it stays still when lining up.
     state.selectedLines.clear();
-    wholeParts.forEach((partNumber) => state.selectedParts.add(partNumber));
+    biggestFirst(wholeParts).forEach((partNumber) => state.selectedParts.add(partNumber));
     return;
   }
   state.selectedParts.clear();

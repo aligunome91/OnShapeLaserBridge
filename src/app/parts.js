@@ -26,6 +26,7 @@ export function newEntry(filename, file, unit, extra = {}) {
     pos: [0, 0],
     rot: 0,
     mirror: '',
+    group: 0,
     ...extra,
   };
 }
@@ -46,6 +47,7 @@ export const copyChoices = (entry) => ({
   pos: entry.pos.slice(),
   rot: entry.rot,
   mirror: entry.mirror,
+  group: entry.group || 0,
   open: entry.open,
   img: entry.img && { widthMm: entry.img.widthMm, look: { ...entry.img.look } },
   text: entry.text && { ...entry.text },
@@ -110,15 +112,18 @@ export function boxOnBed(entry) {
 }
 
 /**
- * Where to put a new part of the given size: to the right of the last part if it fits on that
- * row, otherwise at the start of a new row below everything.
+ * Where to put a new part of the given size: on the last part's row, to the right of everything
+ * in the way, if it fits there; otherwise at the start of a new row below everything. (The last
+ * part may sit inside a bigger one, like a name on a tag, so the new part goes past both.)
  */
 export function nextFreeSpot(size) {
   const margin = profile.margin;
   const gap = profile.spacing;
   if (!state.entries.length) return [margin, margin];
   const boxes = state.entries.map(boxOnBed);
-  const last = boxes[boxes.length - 1];
-  if (last[2] + gap + size[0] <= profile.bed.w - margin) return [last[2] + gap, last[1]];
+  const top = boxes[boxes.length - 1][1];
+  const inTheWay = boxes.filter((box) => box[1] < top + size[1] && box[3] > top);
+  const left = Math.max(...inTheWay.map((box) => box[2])) + gap;
+  if (left + size[0] <= profile.bed.w - margin) return [left, top];
   return [margin, Math.max(...boxes.map((box) => box[3])) + gap];
 }
