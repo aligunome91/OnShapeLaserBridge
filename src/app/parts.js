@@ -2,7 +2,7 @@
 // (A part on the bed is called an "entry"; see state.js for everything an entry holds.)
 
 import { processPart } from '../shapes/process-part.js';
-import { placedSize } from '../write/build-job.js';
+import { partTransform, placedSize } from '../write/build-job.js';
 import { renderImage } from './pictures.js';
 import { profile, state } from './state.js';
 
@@ -24,6 +24,7 @@ export function newEntry(filename, file, unit, extra = {}) {
     moves: {},
     pos: [0, 0],
     rot: 0,
+    mirror: '',
     ...extra,
   };
 }
@@ -43,6 +44,7 @@ export const copyChoices = (entry) => ({
   moves: Object.fromEntries(Object.entries(entry.moves).map(([id, offset]) => [id, offset.slice()])),
   pos: entry.pos.slice(),
   rot: entry.rot,
+  mirror: entry.mirror,
   open: entry.open,
   img: entry.img && { widthMm: entry.img.widthMm, look: { ...entry.img.look } },
 });
@@ -81,9 +83,18 @@ export function processEntry(entry) {
   });
 }
 
+/** Width and height (mm) of a part as it sits on the bed, mirrored and turned. */
+export const entrySize = (entry) => placedSize(entry.part, entry.rot, entry.mirror);
+
+/**
+ * The transform (see geometry.js) that takes a part's own drawing to where it sits on the bed:
+ * mirrored, turned, and moved into place.
+ */
+export const entryTransform = (entry) => partTransform(entry.part, entry.pos, entry.rot, entry.mirror);
+
 /** The box a part takes up on the bed, as [left, top, right, bottom] in mm. */
 export function boxOnBed(entry) {
-  const [width, height] = placedSize(entry.part, entry.rot);
+  const [width, height] = entrySize(entry);
   return [entry.pos[0], entry.pos[1], entry.pos[0] + width, entry.pos[1] + height];
 }
 

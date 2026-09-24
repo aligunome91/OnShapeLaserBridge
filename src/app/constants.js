@@ -61,8 +61,8 @@ export const LINE_TYPE_KEYS = { x: 'ignore', c: 'cut', v: 'score', b: 'engrave' 
 /** A shop can add at most this many extra line types. */
 export const MAX_EXTRA_LINE_TYPES = 6;
 
-// Keys already used for something else: the line type keys above, and R (turn).
-const RESERVED_KEYS = new Set([...Object.keys(LINE_TYPE_KEYS), 'r']);
+// Keys already used for something else: the line type keys above, R (turn), and M (mirror).
+const RESERVED_KEYS = new Set([...Object.keys(LINE_TYPE_KEYS), 'r', 'm']);
 
 /** Keys an extra line type may use as its shortcut. */
 export const FREE_KEYS = [...'123456789abcdefghijklmnopqrstuvwxyz'].filter((key) => !RESERVED_KEYS.has(key));

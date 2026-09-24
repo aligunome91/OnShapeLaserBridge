@@ -3,6 +3,7 @@
 //   X C V B              set picked lines to Skip, Vector cut, Vector engrave, Raster engrave
 //                        (plus any keys given to the shop's own line types in Setup)
 //   R, Shift+R           turn picked parts 90° right or left
+//   M, Shift+M           mirror picked parts left to right, or top to bottom
 //   Delete, Backspace    remove picked parts
 //   arrow keys           nudge picked parts 1 mm (Shift: 10 mm); with "Move shapes inside a part"
 //                        on and lines picked, nudge those shapes instead
@@ -13,7 +14,14 @@
 //   Space (held)         drag to look around
 // On a Mac, Cmd works wherever Ctrl is listed.
 
-import { copySelected, nudgeSelected, paste, removeSelected, turnSelected } from './arrange.js';
+import {
+  copySelected,
+  mirrorSelected,
+  nudgeSelected,
+  paste,
+  removeSelected,
+  turnSelected,
+} from './arrange.js';
 import { LINE_TYPE_KEYS } from './constants.js';
 import { redo, undo } from './history.js';
 import { setLineType } from './line-types.js';
@@ -83,6 +91,7 @@ function handleKey(event) {
   // The rest act on picked parts.
   if (!state.selectedParts.size) return;
   if (key === 'r') turnSelected(event.shiftKey ? -90 : 90);
+  else if (key === 'm') mirrorSelected(event.shiftKey ? 'y' : 'x');
   else if (key === 'delete' || key === 'backspace') removeSelected();
   else if (key.startsWith('arrow')) nudgeSelected(...arrowDirection(key, step));
   else return; // not a shortcut: let the browser handle it

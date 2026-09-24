@@ -9,12 +9,13 @@
 //   hit    an invisible, extra-wide copy on top, so thin lines are easy to click
 
 import { svgPathData } from '../write/write-svg.js';
-import { grayFor, partTransform } from '../write/build-job.js';
+import { grayFor } from '../write/build-job.js';
 import { MM_PER_INCH } from './constants.js';
 import { findLayoutProblems } from './download-checks.js';
 import { gapOnBed, listGaps } from './gaps.js';
 import { extraLineTypeFor } from './line-types.js';
 import { byId, createSvgElement } from './page-helpers.js';
+import { entryTransform } from './parts.js';
 import { lineKey, profile, settings, state } from './state.js';
 import { rgbToCss } from './text.js';
 import { applyVisibleArea, visibleArea } from './zoom.js';
@@ -55,7 +56,7 @@ function drawPart(entry, partNumber, isOffBed) {
   const group = createSvgElement('g', {
     class: `part${state.selectedParts.has(partNumber) ? ' selected' : ''}${isOffBed ? ' off' : ''}`,
     'data-part': partNumber,
-    transform: transformAttribute(partTransform(part, entry.pos, entry.rot)),
+    transform: transformAttribute(entryTransform(entry)),
   });
   group.append(
     createSvgElement('rect', {

@@ -3,9 +3,8 @@
 // `moves` in state.js), so the file itself is never changed and "Put shapes back" can undo them.
 
 import { applyTransform } from '../shapes/geometry.js';
-import { partTransform } from '../write/build-job.js';
 import { markChangedAndRender } from './history.js';
-import { processEntry } from './parts.js';
+import { entryTransform, processEntry } from './parts.js';
 import { clearSelection, selectedEntries, selectedPaths } from './selection.js';
 import { lineKey, state } from './state.js';
 
@@ -13,7 +12,7 @@ import { lineKey, state } from './state.js';
  * Turns a distance on the bed into the same distance inside a part. They differ when the part is
  * turned (and the bed has y going down while drawings have y going up). This undoes the part's
  * transform for a direction.
- * @param {number[]} transform the part's transform (see partTransform)
+ * @param {number[]} transform the part's transform (see entryTransform in parts.js)
  * @returns {number[]} [dx, dy] inside the part
  */
 export function bedToPartDirection(transform, dx, dy) {
@@ -28,7 +27,7 @@ export function bedToPartDirection(transform, dx, dy) {
 // shift everything; this moves the part to keep the drawing's own 0, 0 point at the same spot on
 // the bed, so nothing else seems to move.
 function reprocessInPlace(entry) {
-  const drawingOrigin = () => applyTransform(partTransform(entry.part, entry.pos, entry.rot), [0, 0]);
+  const drawingOrigin = () => applyTransform(entryTransform(entry), [0, 0]);
   const before = drawingOrigin();
   processEntry(entry);
   const after = drawingOrigin();
@@ -42,7 +41,7 @@ export function moveShapes(dx, dy) {
   // The pieces of the file that were moved, so they can be picked again afterward.
   const movedPieces = new Set();
   for (const entry of new Set(lines.map((line) => line.entry))) {
-    const offset = bedToPartDirection(partTransform(entry.part, entry.pos, entry.rot), dx, dy);
+    const offset = bedToPartDirection(entryTransform(entry), dx, dy);
     const partNumber = state.entries.indexOf(entry);
     for (const line of lines) {
       if (line.entry !== entry) continue;

@@ -2,7 +2,7 @@
 // area, the line type card, picture settings, and the toolbar above the preview.
 // (Setup, Advanced, and Download have their own files.)
 
-import { removeSelected, setAngle, turnSelected } from './arrange.js';
+import { mirrorSelected, removeSelected, setAngle, turnSelected } from './arrange.js';
 import { MM_PER_INCH } from './constants.js';
 import { renderDownloadChecks } from './download-checks.js';
 import { markChangedAndRender, redo, undo } from './history.js';
@@ -110,6 +110,8 @@ export function setupToolbar() {
   byId('fitBed').onclick = fitBed;
   byId('rotate').onclick = () => turnSelected(90);
   byId('rotateBack').onclick = () => turnSelected(-90);
+  byId('mirrorLeftRight').onclick = () => mirrorSelected('x');
+  byId('mirrorTopBottom').onclick = () => mirrorSelected('y');
   // While the Turn slider moves, only the preview updates; letting go saves the change.
   byId('angle').oninput = () => {
     byId('angleBox').value = byId('angle').value;

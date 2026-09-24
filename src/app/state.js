@@ -31,6 +31,8 @@ export const settings = { ...BUILT_IN_SETTINGS };
  *     moves      shapes the user moved inside the part, by id, as [x, y] in mm
  *     pos        where the part's top-left corner sits on the bed, [x, y] in mm
  *     rot        how far the part is turned, in degrees clockwise
+ *     mirror     '' if not mirrored, 'x' if flipped left to right, 'y' if flipped top to bottom
+ *                (the flip happens before the turn; see arrange.js)
  *     open       whether its Details are showing in the parts list
  *     img        for pictures only: { widthMm, look } (see pictures.js)
  *     part       the finished shapes, worked out from all of the above (see processEntry in parts.js)

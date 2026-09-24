@@ -9,11 +9,10 @@
 //   scroll wheel          zoom
 
 import { applyTransform } from '../shapes/geometry.js';
-import { partTransform } from '../write/build-job.js';
 import { markChangedAndRender } from './history.js';
 import { bedToPartDirection, moveShapes } from './move-shapes.js';
 import { byId, createSvgElement } from './page-helpers.js';
-import { boxOnBed } from './parts.js';
+import { boxOnBed, entryTransform } from './parts.js';
 import { renderMarkers, transformAttribute } from './preview.js';
 import { renderAll } from './render.js';
 import { clearSelection, selectPart, selectedPaths, toggleInSelection } from './selection.js';
@@ -176,8 +175,7 @@ function dragParts(dxMm, dyMm) {
     const entry = state.entries[partNumber];
     entry.pos = [from[0] + dxMm, from[1] + dyMm];
     const group = view.querySelector(`.part[data-part="${partNumber}"]`);
-    if (group)
-      group.setAttribute('transform', transformAttribute(partTransform(entry.part, entry.pos, entry.rot)));
+    if (group) group.setAttribute('transform', transformAttribute(entryTransform(entry)));
   }
   renderMarkers();
 }
@@ -188,7 +186,7 @@ function dragShapes(dxMm, dyMm) {
   const view = byId('view');
   drag.delta = [dxMm, dyMm];
   for (const line of selectedPaths()) {
-    const transform = partTransform(line.entry.part, line.entry.pos, line.entry.rot);
+    const transform = entryTransform(line.entry);
     const offset = bedToPartDirection(transform, dxMm, dyMm);
     const drawn = view.querySelectorAll(`.part[data-part="${line.partNumber}"] [data-pid="${line.path.id}"]`);
     for (const element of drawn) element.setAttribute('transform', `translate(${offset[0]} ${offset[1]})`);
@@ -236,7 +234,7 @@ function selectInsideBox(box, adding, linesOnly) {
     const missesTheBox =
       partBox[2] < box[0] || partBox[0] > box[2] || partBox[3] < box[1] || partBox[1] > box[3];
     if (missesTheBox) return;
-    const transform = partTransform(entry.part, entry.pos, entry.rot);
+    const transform = entryTransform(entry);
     for (const path of entry.part.paths) {
       const allPointsInside = path.poly.every((point) => {
         const [x, y] = applyTransform(transform, point);

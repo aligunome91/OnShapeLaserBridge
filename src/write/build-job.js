@@ -32,22 +32,33 @@ export const grayFor = (shade) => {
   return [level, level, level];
 };
 
-// Where a part sits once turned by `degrees` (clockwise as seen on screen): the transform from
-// part coordinates to a box whose top-left corner is at 0, 0, and that box's size.
+// The two mirrors, as transforms on the sheet: 'x' flips left to right, 'y' flips top to bottom.
+const MIRRORS = { x: [-1, 0, 0, 1, 0, 0], y: [1, 0, 0, -1, 0, 0] };
+
+// Where a part sits once mirrored and turned by `degrees` (clockwise as seen on screen): the
+// transform from part coordinates to a box whose top-left corner is at 0, 0, and that box's size.
+// `mirror` is '' (not mirrored), 'x' (flipped left to right), or 'y' (flipped top to bottom).
 //
 // This is the one place where Y flips. DXF drawings have Y going up; the sheet (like the screen
 // and the laser software) has Y going down. With 0 degrees the part looks the way it did in Onshape.
+//
+// A mirrored part is flipped first, then turned. Any mix of mirrors and turns comes down to that
+// (see mirrorSelected in app/arrange.js).
+//
 // The answer is remembered on the part (in _place), since the preview asks for it constantly.
-function placement(part, degrees = 0) {
+function placement(part, degrees = 0, mirror = '') {
   if (!part._place) part._place = new Map();
   const angle = ((degrees % 360) + 360) % 360;
-  if (part._place.has(angle)) return part._place.get(angle);
+  const cacheKey = mirror ? `${mirror} ${angle}` : angle;
+  if (part._place.has(cacheKey)) return part._place.get(cacheKey);
   // Exact values for quarter turns, so a part turned 90° is not off by a hair.
   const quarterTurn = angle % 90 === 0;
   const radians = (angle * Math.PI) / 180;
   const cos = quarterTurn ? [1, 0, -1, 0][angle / 90] : Math.cos(radians);
   const sin = quarterTurn ? [0, 1, 0, -1][angle / 90] : Math.sin(radians);
-  const turnAndFlip = combineTransforms([cos, sin, -sin, cos, 0, 0], [1, 0, 0, -1, 0, 0]);
+  const yUpToYDown = [1, 0, 0, -1, 0, 0];
+  const flip = mirror ? combineTransforms(MIRRORS[mirror], yUpToYDown) : yUpToYDown;
+  const turnAndFlip = combineTransforms([cos, sin, -sin, cos, 0, 0], flip);
   // Find the box around the turned part.
   let left = Infinity;
   let top = Infinity;
@@ -77,32 +88,33 @@ function placement(part, degrees = 0) {
     T: combineTransforms([1, 0, 0, 1, -left, -top], turnAndFlip),
     size: [right - left, bottom - top],
   };
-  part._place.set(angle, result);
+  part._place.set(cacheKey, result);
   return result;
 }
 
-/** Width and height (mm) of a part turned by `degrees`. */
-export const placedSize = (part, degrees = 0) => placement(part, degrees).size;
+/** Width and height (mm) of a part mirrored (see placement) and turned by `degrees`. */
+export const placedSize = (part, degrees = 0, mirror = '') => placement(part, degrees, mirror).size;
 
 /**
  * The transform from part coordinates to the sheet.
  * @param {object} part
  * @param {number[]} pos where the top-left corner of the turned part's box sits on the sheet (mm)
  * @param {number} [degrees] how far the part is turned, clockwise
+ * @param {string} [mirror] '' (not mirrored), 'x' (left to right), or 'y' (top to bottom); done before turning
  */
-export const partTransform = (part, pos, degrees = 0) =>
-  combineTransforms([1, 0, 0, 1, pos[0], pos[1]], placement(part, degrees).T);
+export const partTransform = (part, pos, degrees = 0, mirror = '') =>
+  combineTransforms([1, 0, 0, 1, pos[0], pos[1]], placement(part, degrees, mirror).T);
 
 /**
  * Everything to draw, in the order the laser should do it.
- * @param {Array<{part, pos: number[], rot: number}>} placed the parts on the bed
+ * @param {Array<{part, pos: number[], rot: number, mirror?: string}>} placed the parts on the bed
  * @param {object} [profile] the laser setup (colors, line width, extra line types)
  * @returns {Array} export objects (see the top of this file)
  */
 export function buildJob(placed, profile = DEFAULT_PROFILE) {
   const items = [];
-  for (const { part, pos, rot } of placed) {
-    const toSheet = partTransform(part, pos, rot);
+  for (const { part, pos, rot, mirror } of placed) {
+    const toSheet = partTransform(part, pos, rot, mirror);
     if (part.image) {
       // The picture fills a square 1 × 1 (upright, Y up); stretch that to the part, then place it.
       const M = combineTransforms(toSheet, [part.bbox[2], 0, 0, part.bbox[3], 0, 0]);
@@ -162,8 +174,8 @@ export function buildJob(placed, profile = DEFAULT_PROFILE) {
  */
 export function stackedLines(placed) {
   const all = [];
-  placed.forEach(({ part, pos, rot }, partIndex) => {
-    const toSheet = partTransform(part, pos, rot);
+  placed.forEach(({ part, pos, rot, mirror }, partIndex) => {
+    const toSheet = partTransform(part, pos, rot, mirror);
     for (const path of part.paths) {
       if (!path.line || path.invalid) continue;
       for (const item of path.items) {

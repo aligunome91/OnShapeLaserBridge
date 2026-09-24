@@ -3,11 +3,10 @@
 
 import { readVectorFile } from '../read/read-file.js';
 import { opsFromColors } from '../shapes/process-part.js';
-import { placedSize } from '../write/build-job.js';
 import { MM_PER_INCH } from './constants.js';
 import { markChanged } from './history.js';
 import { byId } from './page-helpers.js';
-import { newEntry, nextFreeSpot, processEntry } from './parts.js';
+import { entrySize, newEntry, nextFreeSpot, processEntry } from './parts.js';
 import { DEFAULT_LOOK, PICTURE_FILE_NAMES, loadPicture } from './pictures.js';
 import { renderAll } from './render.js';
 import { loadSettingsText } from './settings.js';
@@ -29,7 +28,7 @@ export async function openFiles(files) {
         continue;
       }
       const entry = isPicture(file) ? await pictureEntry(file) : await drawingEntry(file);
-      entry.pos = nextFreeSpot(placedSize(entry.part, 0));
+      entry.pos = nextFreeSpot(entrySize(entry));
       state.entries.push(entry);
     } catch (error) {
       errors.push(`Could not read "${file.name}". ${error.message}`);

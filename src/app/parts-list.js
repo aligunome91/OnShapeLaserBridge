@@ -1,12 +1,11 @@
 // The "Parts on the bed" list in the side panel: one row per part, with a Details link that shows
 // what LaserBridge read from the file and what it did to it.
 
-import { placedSize } from '../write/build-job.js';
 import { MM_PER_INCH, UNIT_NAMES } from './constants.js';
 import { markChangedAndRender } from './history.js';
 import { lineTypeName } from './line-types.js';
 import { createElement } from './page-helpers.js';
-import { processEntry } from './parts.js';
+import { entrySize, processEntry } from './parts.js';
 import { clearSelection, selectPart } from './selection.js';
 import { renderPanel } from './side-panel.js';
 import { state } from './state.js';
@@ -14,7 +13,7 @@ import { formatNumber, plural, sizeText } from './text.js';
 
 /** One row of the parts list: name, size, and a Details link. */
 export function partRow(entry, partNumber) {
-  const size = placedSize(entry.part, entry.rot);
+  const size = entrySize(entry);
   const row = createElement('div', {
     class: `part-row${state.selectedParts.has(partNumber) ? ' selected' : ''}`,
   });
@@ -34,7 +33,9 @@ export function partRow(entry, partNumber) {
   };
 
   const sizeInInches = `${formatNumber(size[0] / MM_PER_INCH, 2)} × ${formatNumber(size[1] / MM_PER_INCH, 2)} in`;
-  head.append(name, createElement('span', { class: 'part-size' }, sizeInInches), details);
+  // Say so when a part is mirrored: a part flipped by accident is an easy mistake to miss.
+  const mirrored = entry.mirror ? ', mirrored' : '';
+  head.append(name, createElement('span', { class: 'part-size' }, sizeInInches + mirrored), details);
   row.append(head);
   if (entry.open) row.append(partDetails(entry, size));
   return row;

@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { run, load, pdfOps, pdfText } from './helpers.js';
+import { readDxf } from '../src/read/read-file.js';
 import { processPart } from '../src/shapes/process-part.js';
 import {
   buildJob as build,
@@ -363,5 +364,82 @@ test('extra line types: own color, scores before cuts, cutting ones ordered with
   assert.deepEqual(
     plain.map((o) => o.color.join()),
     ['0,0,1', '0,0,1', '1,0,0'],
+  );
+});
+
+// A 40 × 20 mm plate with an engraved ring (an "O") near its right end: entities e0 to e3 are
+// the plate's sides, e4 the ring's outside, e5 its hole.
+function plateWithRing() {
+  const line = (x1, y1, x2, y2) => ['0', 'LINE', '8', '0', '10', x1, '20', y1, '11', x2, '21', y2];
+  const circle = (r) => ['0', 'CIRCLE', '8', '0', '10', '30', '20', '10', '40', r];
+  const body = [
+    ...line(0, 0, 40, 0),
+    ...line(40, 0, 40, 20),
+    ...line(40, 20, 0, 20),
+    ...line(0, 20, 0, 0),
+    ...circle(5),
+    ...circle(2),
+  ];
+  const dxf = ['0', 'SECTION', '2', 'ENTITIES', ...body, '0', 'ENDSEC', '0', 'EOF'].join('\n');
+  const file = readDxf(dxf, { defaultUnit: 'mm' });
+  return processPart(file, { ops: { e4: 'engrave' } });
+}
+
+test('mirror: parts flip about their own box, and an engraved ring keeps its hole and cut order', () => {
+  const part = plateWithRing();
+  const pos = [10, 10];
+  const [width, height] = placedSize(part, 0);
+  const plain = build([{ part, pos, rot: 0 }]);
+  for (const mirror of ['x', 'y']) {
+    assert.deepEqual(placedSize(part, 0, mirror), [width, height], 'same size');
+    const flipped = build([{ part, pos, rot: 0, mirror }]);
+    // Same things in the same order: the ring's fill (with its hole), then the plate's cut.
+    assert.deepEqual(
+      flipped.map((o) => [o.kind, o.op, o.subs.length]),
+      plain.map((o) => [o.kind, o.op, o.subs.length]),
+    );
+    assert.equal(flipped[0].subs.length, 2, 'the ring is filled with its hole left clear');
+    // Each outline's box lands where the mirror sends it.
+    const reflect = ([x, y]) => (mirror === 'x' ? [2 * pos[0] + width - x, y] : [x, 2 * pos[1] + height - y]);
+    flipped.forEach((object, i) =>
+      object.subs.forEach((sub, j) => {
+        const box = (s) => {
+          const xs = [s.start[0], ...s.segs.map((g) => g.p[0])];
+          const ys = [s.start[1], ...s.segs.map((g) => g.p[1])];
+          return [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)];
+        };
+        const [a, b] = [box(sub), box(plain[i].subs[j])];
+        const [c1, c2] = [reflect([b[0], b[1]]), reflect([b[2], b[3]])];
+        const want = [
+          Math.min(c1[0], c2[0]),
+          Math.min(c1[1], c2[1]),
+          Math.max(c1[0], c2[0]),
+          Math.max(c1[1], c2[1]),
+        ];
+        a.forEach((v, k) => assert.ok(Math.abs(v - want[k]) < 1e-9, `${mirror}: box edge ${k}`));
+      }),
+    );
+  }
+  // The ring sits on the right; mirrored left to right it moves to the left.
+  const ringX = (objects) => objects[0].subs[0].start[0];
+  assert.ok(ringX(plain) > pos[0] + width / 2);
+  assert.ok(ringX(build([{ part, pos, rot: 0, mirror: 'x' }])) < pos[0] + width / 2);
+});
+
+test('mirror: mirrored and turned parts still find lines stacked on another part', () => {
+  const part = plateWithRing();
+  // A copy mirrored top to bottom on the same spot: the plate outline lands exactly on the original.
+  assert.ok(
+    stackedLines([
+      { part, pos: [10, 10], rot: 0 },
+      { part, pos: [10, 10], rot: 0, mirror: 'y' },
+    ]) > 0,
+  );
+  assert.equal(
+    stackedLines([
+      { part, pos: [10, 10], rot: 0 },
+      { part, pos: [80, 10], rot: 90, mirror: 'x' },
+    ]),
+    0,
   );
 });

@@ -3,11 +3,10 @@
 // it or leave it open. Downloading waits until every gap has a decision.
 
 import { applyTransform } from '../shapes/geometry.js';
-import { partTransform } from '../write/build-job.js';
 import { MM_PER_INCH } from './constants.js';
 import { markChangedAndRender } from './history.js';
 import { byId, createElement } from './page-helpers.js';
-import { processEntry } from './parts.js';
+import { entryTransform, processEntry } from './parts.js';
 import { clearSelection } from './selection.js';
 import { state } from './state.js';
 import { formatNumber } from './text.js';
@@ -28,8 +27,7 @@ export function listGaps() {
 }
 
 /** Where a gap is on the bed, in mm. */
-export const gapOnBed = (entry, gap) =>
-  applyTransform(partTransform(entry.part, entry.pos, entry.rot), gap.at);
+export const gapOnBed = (entry, gap) => applyTransform(entryTransform(entry), gap.at);
 
 export function renderGaps() {
   const gaps = listGaps();

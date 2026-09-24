@@ -1,20 +1,20 @@
-// Arranging whole parts on the bed: turning, nudging, removing, copying, and pasting.
+// Arranging whole parts on the bed: turning, mirroring, nudging, removing, copying, and pasting.
 // These all act on the picked parts.
 
-import { placedSize } from '../write/build-job.js';
 import { renderDownloadChecks } from './download-checks.js';
 import { markChanged, markChangedAndRender } from './history.js';
-import { entryFromCopy, copyChoices, nextFreeSpot, processEntry } from './parts.js';
+import { copyChoices, entryFromCopy, entrySize, nextFreeSpot, processEntry } from './parts.js';
 import { renderPreview } from './preview.js';
 import { renderAll } from './render.js';
 import { clearSelection, selectedEntries } from './selection.js';
 import { profile, state } from './state.js';
 
-// Turns one part to an angle (degrees, clockwise) about its own center.
-function turnTo(entry, degrees) {
-  const sizeBefore = placedSize(entry.part, entry.rot);
-  entry.rot = ((degrees % 360) + 360) % 360; // always between 0 and 360
-  const sizeAfter = placedSize(entry.part, entry.rot);
+// Changes how a part is turned or mirrored (`change` does that), keeping the part centered where
+// it was.
+function changeAboutCenter(entry, change) {
+  const sizeBefore = entrySize(entry);
+  change();
+  const sizeAfter = entrySize(entry);
   // Its box changes shape as it turns; shift it so the center stays put.
   entry.pos = [
     entry.pos[0] + (sizeBefore[0] - sizeAfter[0]) / 2,
@@ -25,6 +25,16 @@ function turnTo(entry, degrees) {
     Math.max(0, Math.min(entry.pos[0], profile.bed.w - sizeAfter[0])),
     Math.max(0, Math.min(entry.pos[1], profile.bed.h - sizeAfter[1])),
   ];
+}
+
+// Always between 0 and 360.
+const normalAngle = (degrees) => ((degrees % 360) + 360) % 360;
+
+// Turns one part to an angle (degrees, clockwise) about its own center.
+function turnTo(entry, degrees) {
+  changeAboutCenter(entry, () => {
+    entry.rot = normalAngle(degrees);
+  });
 }
 
 /**
@@ -49,6 +59,36 @@ export function setAngle(degrees, finished = true) {
 export function turnSelected(degrees = 90) {
   if (!state.selectedParts.size) return;
   selectedEntries().forEach((entry) => turnTo(entry, entry.rot + degrees));
+  markChangedAndRender();
+}
+
+/**
+ * Mirrors the picked parts, each about its own center, as seen on the bed.
+ * @param {string} direction 'x' flips left to right, 'y' flips top to bottom
+ *
+ * A part is stored as "flip first, then turn" (see placement in write/build-job.js). Flipping a
+ * part that is already turned is the same as flipping it first and turning it the other way, so
+ * the angle becomes 360 minus the angle. Flipping both ways is the same as a half turn, so two
+ * different flips become no flip plus 180 degrees.
+ */
+export function mirrorSelected(direction) {
+  if (!state.selectedParts.size) return;
+  for (const entry of selectedEntries()) {
+    changeAboutCenter(entry, () => {
+      let angle = -entry.rot;
+      let mirror;
+      if (!entry.mirror)
+        mirror = direction; // not mirrored yet
+      else if (entry.mirror === direction)
+        mirror = ''; // the same flip twice undoes it
+      else {
+        mirror = ''; // the other flip: together they make a half turn
+        angle += 180;
+      }
+      entry.mirror = mirror;
+      entry.rot = normalAngle(angle);
+    });
+  }
   markChangedAndRender();
 }
 
@@ -103,7 +143,7 @@ export function paste() {
       open: false,
     };
     processEntry(entry);
-    entry.pos = nextFreeSpot(placedSize(entry.part, entry.rot));
+    entry.pos = nextFreeSpot(entrySize(entry));
     state.entries.push(entry);
     added.push(state.entries.length - 1);
   }

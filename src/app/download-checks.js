@@ -2,10 +2,10 @@
 // wrong at the laser: every gap has a decision, parts are on the bed and not on top of each
 // other (or the user ticked that they checked), and no line would be lasered twice.
 
-import { buildJob, placedSize, stackedLines } from '../write/build-job.js';
+import { buildJob, stackedLines } from '../write/build-job.js';
 import { listGaps } from './gaps.js';
 import { byId } from './page-helpers.js';
-import { boxOnBed } from './parts.js';
+import { boxOnBed, entrySize } from './parts.js';
 import { profile, state } from './state.js';
 import { plural } from './text.js';
 
@@ -48,7 +48,7 @@ export function renderDownloadChecks() {
   // Off the bed: the user can tick a box to say that's on purpose.
   const { off, overlaps } = findLayoutProblems();
   const offNotes = off.map((entry) => {
-    const [width, height] = placedSize(entry.part, entry.rot);
+    const [width, height] = entrySize(entry);
     return width > profile.bed.w || height > profile.bed.h
       ? `${entry.name} is bigger than the laser bed (check its units)`
       : `${entry.name} hangs off the laser bed`;
