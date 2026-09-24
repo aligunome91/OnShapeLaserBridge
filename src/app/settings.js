@@ -11,6 +11,7 @@ import {
   BUILT_IN_SETTINGS,
   FREE_KEYS,
   MAX_EXTRA_LINE_TYPES,
+  MAX_MATERIALS,
   MM_PER_INCH,
   NAMED_COLORS,
 } from './constants.js';
@@ -18,7 +19,7 @@ import { resetConfirmations } from './history.js';
 import { byId } from './page-helpers.js';
 import { renderAll } from './render.js';
 import { showSetup } from './setup-panel.js';
-import { profile, settings } from './state.js';
+import { profile, settings, state } from './state.js';
 import { formatNumber, rgbToCss } from './text.js';
 import { fitBed } from './zoom.js';
 
@@ -60,6 +61,7 @@ function cleanSettings(raw) {
   if (readColor(raw.score)) clean.score = readColor(raw.score);
   if (raw.defaultUnit === 'in' || raw.defaultUnit === 'mm') clean.defaultUnit = raw.defaultUnit;
   if (Array.isArray(raw.extras)) clean.extras = cleanExtraLineTypes(raw.extras);
+  if (Array.isArray(raw.materials)) clean.materials = cleanMaterials(raw.materials);
   return clean;
 }
 
@@ -94,6 +96,35 @@ function cleanExtraLineTypes(rawExtras) {
   }
   return extras;
 }
+
+// Each material ends up as { id, name, kerfIn }, with a kerf from 0 to 0.1 inch.
+function cleanMaterials(rawMaterials) {
+  const idsSeen = new Set();
+  return rawMaterials
+    .filter((material) => material && typeof material === 'object')
+    .slice(0, MAX_MATERIALS)
+    .map((material, i) => {
+      let id =
+        String(material.id || '')
+          .replace(/[^\w]/g, '')
+          .slice(0, 12) || `m${i + 1}`;
+      if (idsSeen.has(id)) id = `${id}_${i + 1}`;
+      idsSeen.add(id);
+      const kerfIn = Number(material.kerfIn);
+      return {
+        id,
+        name:
+          String(material.name || '')
+            .trim()
+            .slice(0, 30) || `Material ${i + 1}`,
+        kerfIn: kerfIn >= 0 && kerfIn <= 0.1 ? kerfIn : 0,
+      };
+    });
+}
+
+/** The material picked next to Download, or null (none picked yet, or "Other"). */
+export const chosenMaterial = () =>
+  settings.materials.find((material) => material.id === state.material) || null;
 
 // The laser software tells line types apart by color alone, so no two may share a color.
 function colorsClash(candidate) {

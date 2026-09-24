@@ -59,6 +59,7 @@ without a browser.
 |---|---|
 | `build-job.js` | Places each part on the bed (turned, at its spot) and collects everything to be lasered. |
 | `cut-order.js` | Puts it in a safe order: engraving, then vector engraving, then cuts from the inside out. |
+| `kerf.js` | Fit per material: moves cut lines half the kerf so pieces and holes come out the size they were drawn. |
 | `nesting.js` | Finds parts placed inside other parts (a name on a tag), so they are cut first and don't count as overlapping. |
 | `write-pdf.js` | Writes the PDF. |
 | `write-svg.js` | Writes the SVG. |

@@ -36,6 +36,10 @@
       <div id="extras"></div>
       <div class="row"><button id="addExtra">+ Add a line type</button></div>
       <div class="inline-row"><label class="sub">DXF files with no units are in <select id="unitDefault"><option value="in">inches</option><option value="mm">millimeters</option></select></label></div>
+      <b class="gap">Materials and fit</b>
+      <p class="hint">Cut the laser test card (in Advanced) in each material and measure its 1 in square: 1.000 minus your measurement is the kerf. Students pick the material when they download, and cut lines move half the kerf so parts come out the size they were drawn.</p>
+      <div id="materials"></div>
+      <div class="row"><button id="addMaterial">+ Add a material</button></div>
       <b class="gap">Keep or share this setup</b>
       <p class="hint">Changes are remembered on this computer. To use them elsewhere, save a settings file (drop it on the page to load it), or save your own copy of LaserBridge with these settings built in.</p>
       <div class="row">
@@ -156,7 +160,7 @@
         </div>
         <ul class="guide">
           <li><b>Rulers:</b> hold a real ruler to them. They must match in both inches and mm. The fine marks are only at the start.</li>
-          <li><b>1 in square:</b> measure the piece that falls out. 1.000 minus your measurement is the kerf.</li>
+          <li><b>1 in square:</b> measure the piece that falls out. 1.000 minus your measurement is the kerf. Enter it for this material in Setup.</li>
           <li><b>Fit test:</b> push the KEY into each slot. The number under the snug one is how many thousandths to take off a slot for a press fit.</li>
           <li><b>% black and smooth ramp:</b> how this laser turns grays into dots or power. Pick shades you can tell apart.</li>
           <li><b>Bars 1 to .1 mm:</b> the thinnest engraved detail that survives.</li>
@@ -173,6 +177,10 @@
       <p id="blocked" class="blocked" hidden></p>
       <label id="offBox" class="check" hidden><input type="checkbox" id="offOk"> <span id="offText"></span></label>
       <label id="overlapBox" class="check" hidden><input type="checkbox" id="overlapOk"> <span id="overlapText"></span></label>
+      <div id="materialRow" class="inline-row" hidden>
+        <label class="sub" for="material">Material</label>
+        <select id="material"></select>
+      </div>
       <div class="inline-row">
         <h2>Download</h2>
         <button id="savePdf" class="primary">PDF</button>

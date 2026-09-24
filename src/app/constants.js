@@ -43,8 +43,10 @@ export const NAMED_COLORS = {
  *   cut, score   the exact colors for Vector cut and Vector engrave, as [red, green, blue]
  *   defaultUnit  what a DXF with no units is assumed to be in
  *   extras       more line types a shop has set up, each { id, name, rgb, cuts, key }
+ *   materials    materials the shop cuts, each { id, name, kerfIn } (kerf in inches; see write/kerf.js)
  */
 export const BUILT_IN_SETTINGS = {
+  materials: [],
   bed: [24, 12],
   cut: [255, 0, 0],
   score: [0, 0, 255],
@@ -57,6 +59,9 @@ export const BUILT_IN_SETTINGS = {
  * left hand: skip, vector cut, vector engrave, raster engrave (B for black).
  */
 export const LINE_TYPE_KEYS = { x: 'ignore', c: 'cut', v: 'score', b: 'engrave' };
+
+/** A shop can set up at most this many materials. */
+export const MAX_MATERIALS = 20;
 
 /** A shop can add at most this many extra line types. */
 export const MAX_EXTRA_LINE_TYPES = 6;

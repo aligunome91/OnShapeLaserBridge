@@ -1,7 +1,7 @@
 // The Setup box that drops down from the top-right corner: bed size, line colors, extra line
 // types, and saving or sharing the setup. (settings.js holds the settings themselves.)
 
-import { FREE_KEYS, MAX_EXTRA_LINE_TYPES, NAMED_COLORS } from './constants.js';
+import { FREE_KEYS, MAX_EXTRA_LINE_TYPES, MAX_MATERIALS, NAMED_COLORS } from './constants.js';
 import { forgetLineType, setLineType } from './line-types.js';
 import { byId, createElement, downloadFile } from './page-helpers.js';
 import { applySettings, bedSizeText, loadSettingsText, settingsFileText } from './settings.js';
@@ -24,6 +24,7 @@ export function showSetup() {
   renderColorRows();
   renderExtraLineTypeRows();
   renderExtraLineTypeButtons();
+  renderMaterialRows();
 }
 
 // A color control: a swatch that opens the browser's color picker, and a box for typing exact
@@ -150,6 +151,61 @@ function renderExtraLineTypeButtons() {
 }
 
 // "+ Add a line type": picks the first named color not in use, and the next free id (t1, t2, ...).
+// One row per material: its name, its kerf in inches, and a remove button.
+function renderMaterialRows() {
+  const box = byId('materials');
+  box.textContent = '';
+  settings.materials.forEach((material, index) => {
+    const change = (changes) =>
+      applySettings({
+        materials: settings.materials.map((other, i) => (i === index ? { ...other, ...changes } : other)),
+      });
+    const row = createElement('div', { class: 'extra-row' });
+    const name = createElement('input', {
+      type: 'text',
+      class: 'name',
+      value: material.name,
+      'aria-label': 'Material name',
+      maxlength: 30,
+    });
+    name.onchange = () => change({ name: name.value });
+    const kerf = createElement('input', {
+      type: 'number',
+      class: 'kerf',
+      value: material.kerfIn,
+      min: 0,
+      max: 0.1,
+      step: 0.001,
+      'aria-label': 'Kerf in inches',
+      title: 'Kerf: 1.000 minus the measured size of the test card’s 1 in square',
+    });
+    kerf.onchange = () => change({ kerfIn: parseFloat(kerf.value) });
+    const remove = createElement('button', { title: 'Remove this material' }, '×');
+    remove.onclick = () => applySettings({ materials: settings.materials.filter((other, i) => i !== index) });
+    row.append(
+      name,
+      createElement('span', { class: 'sub' }, 'kerf'),
+      kerf,
+      createElement('span', { class: 'sub' }, 'in'),
+      remove,
+    );
+    box.append(row);
+  });
+  byId('addMaterial').disabled = settings.materials.length >= MAX_MATERIALS;
+}
+
+// "+ Add a material": a new row with the next free id (m1, m2, ...) and no kerf yet.
+function addMaterial() {
+  let number = 1;
+  while (settings.materials.some((material) => material.id === `m${number}`)) number++;
+  applySettings({
+    materials: [
+      ...settings.materials,
+      { id: `m${number}`, name: `Material ${settings.materials.length + 1}`, kerfIn: 0 },
+    ],
+  });
+}
+
 function addExtraLineType() {
   const colorsInUse = new Set(
     [settings.cut, settings.score, ...settings.extras.map((extra) => extra.rgb)].map((rgb) => rgb.join()),
@@ -195,6 +251,7 @@ export function setupSetupPanel() {
   }
   byId('unitDefault').onchange = () => applySettings({ defaultUnit: byId('unitDefault').value });
   byId('addExtra').onclick = addExtraLineType;
+  byId('addMaterial').onclick = addMaterial;
 
   byId('saveSettings').onclick = () =>
     downloadFile(settingsFileText(), 'laserbridge-settings.json', 'application/json');

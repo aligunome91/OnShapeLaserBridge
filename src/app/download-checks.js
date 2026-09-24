@@ -5,9 +5,9 @@
 import { stackedLines } from '../write/build-job.js';
 import { findNesting } from '../write/nesting.js';
 import { listGaps } from './gaps.js';
-import { byId } from './page-helpers.js';
+import { byId, createElement } from './page-helpers.js';
 import { boxOnBed, entrySize } from './parts.js';
-import { profile, state } from './state.js';
+import { profile, settings, state } from './state.js';
 import { plural } from './text.js';
 
 // Parts are allowed to touch the edge of the bed; this much slack keeps rounding from flagging them.
@@ -55,8 +55,35 @@ export function findLayoutProblems() {
 const hasSomethingToLaser = (entry) =>
   Boolean(entry.part.image) || entry.part.paths.some((path) => !path.invalid && (path.fill || path.line));
 
+// The Material menu next to Download, shown once the shop has set up materials in Setup.
+// Its choices are only rebuilt when the list of materials changes, so an open menu isn't disturbed.
+let materialMenuFor = null;
+function renderMaterialMenu() {
+  const menu = byId('material');
+  byId('materialRow').hidden = settings.materials.length === 0;
+  const listed = JSON.stringify(settings.materials);
+  if (listed !== materialMenuFor) {
+    materialMenuFor = listed;
+    menu.replaceChildren(
+      createElement('option', { value: '' }, 'Pick the material…'),
+      ...settings.materials.map((material) => createElement('option', { value: material.id }, material.name)),
+      createElement('option', { value: 'none' }, 'Other (no fit adjustment)'),
+    );
+  }
+  // A material that was removed from Setup can't stay picked.
+  if (state.material !== 'none' && !settings.materials.some((material) => material.id === state.material)) {
+    state.material = '';
+  }
+  menu.value = state.material;
+}
+
 export function renderDownloadChecks() {
   const problems = [];
+  renderMaterialMenu();
+  // With materials set up, the student must say which one, so the fit adjustment is never forgotten.
+  if (settings.materials.length && !state.material) {
+    problems.push('Pick the material you are cutting, next to Download.');
+  }
 
   const undecidedGaps = listGaps().filter((gap) => !gap.done).length;
   if (undecidedGaps) problems.push(`${plural(undecidedGaps, 'gap needs', 'gaps need')} a decision above.`);

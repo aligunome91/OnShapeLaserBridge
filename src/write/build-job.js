@@ -12,6 +12,7 @@ import { combineTransforms, applyTransform, transformPrim } from '../shapes/geom
 import { transformSub } from '../shapes/paths.js';
 import { removeDuplicates } from '../shapes/remove-duplicates.js';
 import { putInCutOrder } from './cut-order.js';
+import { compensateKerf } from './kerf.js';
 
 /** The standard laser setup. The page changes the bed size and colors from Setup. */
 export const DEFAULT_PROFILE = {
@@ -111,7 +112,8 @@ export const partTransform = (part, pos, degrees = 0, mirror = '') =>
  * @param {Array<{part, pos: number[], rot: number, mirror?: string, nestDepth?: number}>} placed the
  *   parts on the bed. nestDepth (from findNesting in nesting.js) makes a part nested inside another
  *   count as that much deeper, so it is cut before the region around it.
- * @param {object} [profile] the laser setup (colors, line width, extra line types)
+ * @param {object} [profile] the laser setup (colors, line width, extra line types, and kerfMm:
+ *   the kerf of the material being cut, if the cut lines should make up for it)
  * @returns {Array} export objects (see the top of this file)
  */
 export function buildJob(placed, profile = DEFAULT_PROFILE) {
@@ -156,6 +158,8 @@ export function buildJob(placed, profile = DEFAULT_PROFILE) {
       }
     }
   }
+  // Move cut lines by half the kerf, if the material's kerf is known (see kerf.js).
+  if (profile.kerfMm > 0) compensateKerf(items, profile.kerfMm);
   return putInCutOrder(items).map((item) => {
     if (item.image) return { kind: 'image', op: 'engrave', ...item.image };
     const engrave = item.op === 'engrave';

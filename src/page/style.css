@@ -160,7 +160,8 @@ input[type=range] { width: 100%; }
 #edgeRow, #imageBox, #textBox, #alignRow { margin-top: 8px; padding-top: 2px; border-top: 1px solid var(--line); }
 #edgeRow .sub, #imageBox .sub, #textBox .sub { min-width: 64px; }
 #textWords { display: block; width: 100%; margin-top: 6px; padding: 3px 5px; resize: vertical; background: #fff; border: 1px solid var(--line); border-radius: 0; }
-#textFont { flex: 1; min-width: 0; }
+#textFont, #material { flex: 1; min-width: 0; }
+.extra-row input.kerf { width: 64px; padding: 1px 3px; font-family: var(--mono); font-size: var(--small); }
 .add-text { margin: 6px 0 0; font-size: var(--small); color: var(--muted); }
 #edgeButtons { flex: 1; }
 #edgeButtons button { flex: 1; justify-content: center; padding: 3px 6px; font-size: var(--small); }

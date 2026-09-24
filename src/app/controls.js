@@ -124,8 +124,12 @@ export function setupToolbar() {
   byId('remove').onclick = removeSelected;
 }
 
-/** The two "I checked" boxes above the Download buttons. */
+/** The two "I checked" boxes and the Material menu above the Download buttons. */
 export function setupConfirmations() {
+  byId('material').onchange = () => {
+    state.material = byId('material').value;
+    renderDownloadChecks();
+  };
   byId('overlapOk').onchange = () => {
     state.overlapConfirmed = byId('overlapOk').checked;
     renderDownloadChecks();

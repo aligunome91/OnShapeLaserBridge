@@ -48,6 +48,8 @@ export const settings = { ...BUILT_IN_SETTINGS };
  *   partsListOpen    whether the "Parts on the bed" list is unfolded
  *   clipboard        parts copied with Ctrl+C, ready to paste
  *   editingShapes    "Move shapes inside a part" is turned on
+ *   material         the material picked next to Download: a material's id, 'none' for "Other", or ''
+ *                    when none is picked yet (only asked for once the shop has set up materials)
  *
  * Either lines or whole parts are selected, never both at once.
  */
@@ -61,6 +63,7 @@ export const state = {
   partsListOpen: true,
   clipboard: [],
   editingShapes: false,
+  material: '',
 };
 
 /** The key for one line in `state.selectedLines`: which part it is in, and its id. */
