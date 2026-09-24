@@ -53,7 +53,7 @@ Step zero runs twice:
 
 ### 3.0 The test card, as built
 
-The step zero pattern below was replaced by a compact 6 × 4 in **laser test card** (`src/core/stepzero.js`), made to be worth cutting once per laser or material and keeping. It lands 5 mm from the top-left of the bed and is written through the same PDF and SVG writers as a real job, in the active line colors. It answers the same questions as the original pattern, plus calibration:
+The step zero pattern below was replaced by a compact 6 × 4 in **laser test card** (`src/write/test-card.js`), made to be worth cutting once per laser or material and keeping. It lands 5 mm from the top-left of the bed and is written through the same PDF and SVG writers as a real job, in the active line colors. It answers the same questions as the original pattern, plus calibration:
 
 - The author's AG mark, top-left. It is the maker's mark on every card and is not explained anywhere in the tool.
 - Inch and millimeter rulers scored on one baseline (5 in / 125 mm): true scale, unaffected by kerf. Kept uncluttered: quarter inches and 5 mm marks along the whole length, with sixteenths and single millimeters only inside the first inch and first 10 mm.
@@ -64,7 +64,7 @@ The step zero pattern below was replaced by a compact 6 × 4 in **laser test car
 - Lines at width 0, 0.001 in, 0.0035 in: which widths the driver treats as vectors.
 - Nested squares A (inner first in the file) and B (outer first): whether file order is kept.
 - Engraved circle with a scored outline, a ring whose center must stay clear, a scored circle, and a dense wave.
-- All labels are scored with a built-in single-stroke font (`src/core/strokefont.js`), so nothing is written as PDF text. The app shows a short "what to look for" guide next to the download buttons.
+- All labels are scored with a built-in single-stroke font (`src/write/stroke-font.js`), so nothing is written as PDF text. The app shows a short "what to look for" guide next to the download buttons.
 
 ### 3.1 Test pattern (original design, superseded by 3.0)
 

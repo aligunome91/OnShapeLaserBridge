@@ -1,0 +1,9 @@
+# Prettier formats the JavaScript. These are left as they are:
+dist/
+releases/
+hosting/
+node_modules/
+test-files/
+*.md
+*.html
+*.css

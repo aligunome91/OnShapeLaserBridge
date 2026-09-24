@@ -1,0 +1,95 @@
+// The checks above the Download buttons. Downloading stays grayed out until nothing could go
+// wrong at the laser: every gap has a decision, parts are on the bed and not on top of each
+// other (or the user ticked that they checked), and no line would be lasered twice.
+
+import { buildJob, placedSize, stackedLines } from '../write/build-job.js';
+import { listGaps } from './gaps.js';
+import { byId } from './page-helpers.js';
+import { boxOnBed } from './parts.js';
+import { profile, state } from './state.js';
+import { plural } from './text.js';
+
+// Parts are allowed to touch the edge of the bed; this much slack keeps rounding from flagging them.
+const EDGE_SLACK = 1e-6;
+
+/**
+ * Parts that hang off the bed, and pairs of parts whose boxes overlap.
+ * @returns {{ off: object[], overlaps: string[] }} the parts off the bed, and "a and b" for each overlap
+ */
+export function findLayoutProblems() {
+  const boxes = state.entries.map(boxOnBed);
+  const off = state.entries.filter((entry, i) => {
+    const [left, top, right, bottom] = boxes[i];
+    return (
+      left < -EDGE_SLACK ||
+      top < -EDGE_SLACK ||
+      right > profile.bed.w + EDGE_SLACK ||
+      bottom > profile.bed.h + EDGE_SLACK
+    );
+  });
+  const overlaps = [];
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i];
+      const b = boxes[j];
+      const boxesOverlap = a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+      if (boxesOverlap) overlaps.push(`${state.entries[i].name} and ${state.entries[j].name}`);
+    }
+  }
+  return { off, overlaps };
+}
+
+export function renderDownloadChecks() {
+  const problems = [];
+
+  const undecidedGaps = listGaps().filter((gap) => !gap.done).length;
+  if (undecidedGaps) problems.push(`${plural(undecidedGaps, 'gap needs', 'gaps need')} a decision above.`);
+
+  // Off the bed: the user can tick a box to say that's on purpose.
+  const { off, overlaps } = findLayoutProblems();
+  const offNotes = off.map((entry) => {
+    const [width, height] = placedSize(entry.part, entry.rot);
+    return width > profile.bed.w || height > profile.bed.h
+      ? `${entry.name} is bigger than the laser bed (check its units)`
+      : `${entry.name} hangs off the laser bed`;
+  });
+  byId('offBox').hidden = off.length === 0;
+  byId('offText').textContent =
+    `${offNotes.join('; ')}. I know: anything past the edge of the bed will not be lasered.`;
+  byId('offOk').checked = state.offBedConfirmed;
+  if (off.length && !state.offBedConfirmed) {
+    problems.push(
+      `${plural(off.length, 'part hangs', 'parts hang')} off the laser bed. Move ${off.length === 1 ? 'it' : 'them'} back on, or tick the box below.`,
+    );
+  }
+
+  if (state.entries.some((entry) => entry.part.paths.some((path) => path.invalid))) {
+    problems.push('An open line is set to Raster engrave. Close it or choose Vector cut or Vector engrave.');
+  }
+
+  const objects = state.entries.length ? buildJob(state.entries, profile) : [];
+  if (state.entries.length && !objects.length) problems.push('There is nothing to cut or engrave.');
+
+  // Two lines on the same spot make the laser pass twice there, which can start a fire.
+  const stacked = state.entries.length > 1 ? stackedLines(state.entries) : 0;
+  if (stacked) {
+    problems.push(
+      `${plural(stacked, 'line lies', 'lines lie')} on top of a line from another part, so the laser would pass twice over the same spot. Move the parts apart.`,
+    );
+  }
+
+  // Overlapping boxes are fine when one part sits inside a hole in another; the user ticks to say so.
+  byId('overlapBox').hidden = overlaps.length === 0;
+  byId('overlapText').textContent =
+    `${overlaps.join('; ')} overlap on the bed. I checked: no lines touch or cross.`;
+  byId('overlapOk').checked = state.overlapConfirmed;
+  if (overlaps.length && !state.overlapConfirmed) {
+    problems.push('Parts overlap. Move them apart, or tick the box below if one sits safely inside another.');
+  }
+
+  byId('blocked').hidden = problems.length === 0;
+  byId('blocked').textContent = problems.join(' ');
+  const blocked = problems.length > 0 || !objects.length;
+  byId('savePdf').disabled = blocked;
+  byId('saveSvg').disabled = blocked;
+}

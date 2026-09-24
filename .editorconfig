@@ -1,0 +1,10 @@
+# Keeps editors consistent: 2-space indents, Unix line endings, a newline at the end of each file.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
