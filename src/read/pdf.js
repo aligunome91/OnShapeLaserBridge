@@ -69,8 +69,11 @@ async function drawingStreams(bytes) {
       }
     } else if (filters) continue; // a kind of compression this reader does not know
     const body = bytesToText(data);
-    // Keep it only if it draws something: a shape command and later a paint command.
-    if (!/(^|\s)(re|l|c)\s[\s\S]*?(^|\s)(S|s|f|F|f\*|B|B\*|b|b\*)(\s|$)/.test(body)) continue;
+    // Keep it only if it draws something: a shape command and later a paint command. (Two
+    // separate searches: one pattern covering both slows down badly on long streams.)
+    const shape = /(^|\s)(re|l|c)\s/.exec(body);
+    const afterShape = shape ? body.slice(shape.index + shape[0].length) : '';
+    if (!shape || !/\s(S|s|f|F|f\*|B|B\*|b|b\*)(\s|$)/.test(afterShape)) continue;
     (/\/Subtype\s*\/Form/.test(description) ? formStreams : pageStreams).push(body);
   }
   return pageStreams.length ? pageStreams : formStreams;

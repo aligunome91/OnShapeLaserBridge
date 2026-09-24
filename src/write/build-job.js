@@ -49,6 +49,7 @@ const MIRRORS = { x: [-1, 0, 0, 1, 0, 0], y: [1, 0, 0, -1, 0, 0] };
 function placement(part, degrees = 0, mirror = '') {
   if (!part._place) part._place = new Map();
   const angle = ((degrees % 360) + 360) % 360;
+  if (!MIRRORS[mirror]) mirror = ''; // anything else counts as not mirrored
   const cacheKey = mirror ? `${mirror} ${angle}` : angle;
   if (part._place.has(cacheKey)) return part._place.get(cacheKey);
   // Exact values for quarter turns, so a part turned 90° is not off by a hair.

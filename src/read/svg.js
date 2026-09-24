@@ -204,6 +204,9 @@ function arcPrim(start, radiusX, radiusY, tiltDegrees, largeArc, sweepFlag, end)
       };
 }
 
+// How many numbers each path command takes.
+const NUMBERS_NEEDED = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7 };
+
 /**
  * The prims for one path's "d" data.
  *
@@ -264,7 +267,12 @@ export function pathPrims(data, closeForFill) {
       lastCubicControl = lastQuadControl = null;
       continue;
     }
-    if (i >= tokens.length) break;
+    // A damaged file can end a command early or leave out numbers. Stop reading this path there,
+    // rather than drawing to a point that isn't a number.
+    const needed = tokens.slice(i, i + NUMBERS_NEEDED[upper]);
+    const complete =
+      NUMBERS_NEEDED[upper] && needed.length === NUMBERS_NEEDED[upper] && needed.every(Number.isFinite);
+    if (!complete) break;
     if (upper === 'M') {
       if (closeForFill) closeShape();
       pen = nextPoint();
