@@ -168,9 +168,13 @@ function addExtraLineType() {
 // "Save my own copy": the original page with the current settings written into its
 // <script id="baked"> tag. The stamp tells copies apart (see loadSavedSettings in settings.js).
 function saveOwnCopy() {
-  const bakedScript =
-    `<script id="baked">window.LASERBRIDGE_SETTINGS=${JSON.stringify({ ...settings, stamp: Date.now().toString(36) })}</` +
-    'script>';
+  // Names are typed by users. Writing every "<" as \u003c (which JavaScript reads back as "<")
+  // means a name like "</script>" can't end the script tag early and break or hijack the copy.
+  const settingsJson = JSON.stringify({ ...settings, stamp: Date.now().toString(36) }).replace(
+    /</g,
+    '\\u003c',
+  );
+  const bakedScript = `<script id="baked">window.LASERBRIDGE_SETTINGS=${settingsJson}</` + 'script>';
   const page =
     '<!doctype html>\n' + ORIGINAL_PAGE.replace(/<script id="baked">[^<]*<\/script>/, () => bakedScript);
   downloadFile(

@@ -2,7 +2,7 @@
 // wrong at the laser: every gap has a decision, parts are on the bed and not on top of each
 // other (or the user ticked that they checked), and no line would be lasered twice.
 
-import { buildJob, stackedLines } from '../write/build-job.js';
+import { stackedLines } from '../write/build-job.js';
 import { listGaps } from './gaps.js';
 import { byId } from './page-helpers.js';
 import { boxOnBed, entrySize } from './parts.js';
@@ -39,6 +39,12 @@ export function findLayoutProblems() {
   return { off, overlaps };
 }
 
+// True if the laser has anything to do for this part: a picture, or a line that is cut, engraved,
+// or filled. (The same things buildJob writes out. Asking buildJob itself would also put
+// everything in cutting order, which is slow with hundreds of holes, on every click.)
+const hasSomethingToLaser = (entry) =>
+  Boolean(entry.part.image) || entry.part.paths.some((path) => !path.invalid && (path.fill || path.line));
+
 export function renderDownloadChecks() {
   const problems = [];
 
@@ -67,8 +73,8 @@ export function renderDownloadChecks() {
     problems.push('An open line is set to Raster engrave. Close it or choose Vector cut or Vector engrave.');
   }
 
-  const objects = state.entries.length ? buildJob(state.entries, profile) : [];
-  if (state.entries.length && !objects.length) problems.push('There is nothing to cut or engrave.');
+  const somethingToLaser = state.entries.some(hasSomethingToLaser);
+  if (state.entries.length && !somethingToLaser) problems.push('There is nothing to cut or engrave.');
 
   // Two lines on the same spot make the laser pass twice there, which can start a fire.
   const stacked = state.entries.length > 1 ? stackedLines(state.entries) : 0;
@@ -89,7 +95,7 @@ export function renderDownloadChecks() {
 
   byId('blocked').hidden = problems.length === 0;
   byId('blocked').textContent = problems.join(' ');
-  const blocked = problems.length > 0 || !objects.length;
+  const blocked = problems.length > 0 || !somethingToLaser;
   byId('savePdf').disabled = blocked;
   byId('saveSvg').disabled = blocked;
 }

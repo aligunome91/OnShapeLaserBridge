@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { run, load, pdfOps, pdfText } from './helpers.js';
 import { readDxf } from '../src/read/read-file.js';
+import { readFileSync } from 'node:fs';
 import { processPart } from '../src/shapes/process-part.js';
 import {
   buildJob as build,
@@ -442,4 +443,10 @@ test('mirror: mirrored and turned parts still find lines stacked on another part
     ]),
     0,
   );
+});
+
+test('version: the page and package.json agree', async () => {
+  const { VERSION } = await import('../src/app/constants.js');
+  const { version } = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
+  assert.equal(VERSION, version, 'change the version in both src/app/constants.js and package.json');
 });

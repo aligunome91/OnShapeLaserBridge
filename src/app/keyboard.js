@@ -37,6 +37,9 @@ export function setupKeyboard() {
   window.addEventListener('keyup', (event) => {
     if (event.key === ' ') setSpaceHeld(false);
   });
+  // Switching to another window while holding Space means the page never hears Space come back
+  // up, which would leave every click looking around instead of picking.
+  window.addEventListener('blur', () => setSpaceHeld(false));
 }
 
 // For arrow keys: how far to move right and down (negative is left or up).
