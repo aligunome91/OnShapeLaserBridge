@@ -2,7 +2,7 @@
 // area, the line type card, picture settings, and the toolbar above the preview.
 // (Setup, Advanced, and Download have their own files.)
 
-import { mirrorSelected, removeSelected, setAngle, turnSelected } from './arrange.js';
+import { alignSelected, mirrorSelected, removeSelected, setAngle, turnSelected } from './arrange.js';
 import { MM_PER_INCH } from './constants.js';
 import { renderDownloadChecks } from './download-checks.js';
 import { markChangedAndRender, redo, undo } from './history.js';
@@ -71,6 +71,8 @@ export function setupLineTypeCard() {
   };
 
   setupPictureSettings();
+  for (const button of byId('alignRow').querySelectorAll('button'))
+    button.onclick = () => alignSelected(button.dataset.edge);
 }
 
 // Width, brightness, contrast, shades, and invert, for the picked pictures.

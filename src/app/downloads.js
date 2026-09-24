@@ -6,6 +6,7 @@ import { writePdf } from '../write/write-pdf.js';
 import { writeSvg } from '../write/write-svg.js';
 import { MM_PER_INCH, VERSION } from './constants.js';
 import { byId, createElement, downloadFile } from './page-helpers.js';
+import { partsForJob } from './parts.js';
 import { compress } from './pictures.js';
 import { bedSizeText } from './settings.js';
 import { profile, state } from './state.js';
@@ -44,7 +45,7 @@ const jobName = () =>
 /** Connects the Download and test card buttons. Called once when the page starts. */
 export function setupDownloads() {
   byId('savePdf').onclick = async () => {
-    const objects = buildJob(state.entries, profile);
+    const objects = buildJob(partsForJob(), profile);
     // Pictures are squeezed smaller for the PDF (see compress in pictures.js).
     for (const object of objects) if (object.kind === 'image') object.flate = await compress(object.gray);
     const pdf = writePdf(objects, { ...pageSize(), meta: fileInfo(jobName()) });
@@ -52,7 +53,7 @@ export function setupDownloads() {
     showStepsAtTheLaser('pdf');
   };
   byId('saveSvg').onclick = () => {
-    const svg = writeSvg(buildJob(state.entries, profile), { ...pageSize(), meta: fileInfo(jobName()) });
+    const svg = writeSvg(buildJob(partsForJob(), profile), { ...pageSize(), meta: fileInfo(jobName()) });
     downloadFile(svg, `${jobName()}_${todayText()}.svg`, 'image/svg+xml');
     showStepsAtTheLaser('svg');
   };

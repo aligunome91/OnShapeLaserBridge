@@ -3,6 +3,7 @@
 // other (or the user ticked that they checked), and no line would be lasered twice.
 
 import { stackedLines } from '../write/build-job.js';
+import { findNesting } from '../write/nesting.js';
 import { listGaps } from './gaps.js';
 import { byId } from './page-helpers.js';
 import { boxOnBed, entrySize } from './parts.js';
@@ -13,7 +14,8 @@ import { plural } from './text.js';
 const EDGE_SLACK = 1e-6;
 
 /**
- * Parts that hang off the bed, and pairs of parts whose boxes overlap.
+ * Parts that hang off the bed, and pairs of parts whose boxes overlap. A part sitting cleanly
+ * inside another (a name on a tag; see write/nesting.js) doesn't count as overlapping it.
  * @returns {{ off: object[], overlaps: string[] }} the parts off the bed, and "a and b" for each overlap
  */
 export function findLayoutProblems() {
@@ -28,12 +30,20 @@ export function findLayoutProblems() {
     );
   });
   const overlaps = [];
+  let nesting = null; // worked out only if some boxes overlap
+  const nestedIn = (inner, outer) => {
+    nesting = nesting || findNesting(state.entries);
+    for (let part = nesting[inner].inside; part >= 0; part = nesting[part].inside)
+      if (part === outer) return true;
+    return false;
+  };
   for (let i = 0; i < boxes.length; i++) {
     for (let j = i + 1; j < boxes.length; j++) {
       const a = boxes[i];
       const b = boxes[j];
       const boxesOverlap = a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
-      if (boxesOverlap) overlaps.push(`${state.entries[i].name} and ${state.entries[j].name}`);
+      if (boxesOverlap && !nestedIn(i, j) && !nestedIn(j, i))
+        overlaps.push(`${state.entries[i].name} and ${state.entries[j].name}`);
     }
   }
   return { off, overlaps };

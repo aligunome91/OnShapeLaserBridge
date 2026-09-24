@@ -21,6 +21,10 @@ export function renderSelection() {
   showLineTypeButtons(lines);
   showEngraveSettings(lines);
   byId('partButtons').hidden = partCount === 0;
+  // Align shows once two or more parts are picked; the first one picked stays still.
+  byId('alignRow').hidden = partCount < 2;
+  if (partCount >= 2)
+    byId('alignTitle').textContent = `Line up with ${selectedEntries()[0].name} (picked first):`;
   showPictureSettings();
   showTextSettings();
 

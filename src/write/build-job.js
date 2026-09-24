@@ -108,13 +108,15 @@ export const partTransform = (part, pos, degrees = 0, mirror = '') =>
 
 /**
  * Everything to draw, in the order the laser should do it.
- * @param {Array<{part, pos: number[], rot: number, mirror?: string}>} placed the parts on the bed
+ * @param {Array<{part, pos: number[], rot: number, mirror?: string, nestDepth?: number}>} placed the
+ *   parts on the bed. nestDepth (from findNesting in nesting.js) makes a part nested inside another
+ *   count as that much deeper, so it is cut before the region around it.
  * @param {object} [profile] the laser setup (colors, line width, extra line types)
  * @returns {Array} export objects (see the top of this file)
  */
 export function buildJob(placed, profile = DEFAULT_PROFILE) {
   const items = [];
-  for (const { part, pos, rot, mirror } of placed) {
+  for (const { part, pos, rot, mirror, nestDepth = 0 } of placed) {
     const toSheet = partTransform(part, pos, rot, mirror);
     if (part.image) {
       // The picture fills a square 1 × 1 (upright, Y up); stretch that to the part, then place it.
@@ -137,7 +139,7 @@ export function buildJob(placed, profile = DEFAULT_PROFILE) {
           ...part.paths.filter((child) => child.parent === path && child.closed && child.op !== 'ignore'),
         ];
         const subs = outlines.map((outline) => transformSub(outline.sub, toSheet));
-        items.push({ op: 'engrave', shade: path.shade, depth: path.depth, sub: subs[0], subs });
+        items.push({ op: 'engrave', shade: path.shade, depth: path.depth + nestDepth, sub: subs[0], subs });
       }
       if (path.line) {
         // A shop's own line type ("pen-...", from profile.lines) has its own color and says whether
@@ -148,7 +150,7 @@ export function buildJob(placed, profile = DEFAULT_PROFILE) {
         items.push({
           op: extraType ? (extraType.cuts ? 'cut' : 'score') : path.line,
           rgb: extraType && extraType.rgb,
-          depth: path.depth,
+          depth: path.depth + nestDepth,
           sub: transformSub(path.sub, toSheet),
         });
       }

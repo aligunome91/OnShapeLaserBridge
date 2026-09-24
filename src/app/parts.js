@@ -3,6 +3,7 @@
 
 import { processPart } from '../shapes/process-part.js';
 import { partTransform, placedSize } from '../write/build-job.js';
+import { findNesting } from '../write/nesting.js';
 import { renderImage } from './pictures.js';
 import { profile, state } from './state.js';
 
@@ -92,6 +93,15 @@ export const entrySize = (entry) => placedSize(entry.part, entry.rot, entry.mirr
  * mirrored, turned, and moved into place.
  */
 export const entryTransform = (entry) => partTransform(entry.part, entry.pos, entry.rot, entry.mirror);
+
+/**
+ * The parts on the bed, ready for buildJob: each with how much deeper its cuts count because it
+ * sits inside another part (see write/nesting.js), so nested parts are cut first.
+ */
+export function partsForJob() {
+  const nesting = findNesting(state.entries);
+  return state.entries.map((entry, i) => ({ ...entry, nestDepth: nesting[i].depth }));
+}
 
 /** The box a part takes up on the bed, as [left, top, right, bottom] in mm. */
 export function boxOnBed(entry) {

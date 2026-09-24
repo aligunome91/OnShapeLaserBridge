@@ -1,9 +1,9 @@
-// Arranging whole parts on the bed: turning, mirroring, nudging, removing, copying, and pasting.
+// Arranging whole parts on the bed: turning, mirroring, aligning, nudging, removing, copying, and pasting.
 // These all act on the picked parts.
 
 import { renderDownloadChecks } from './download-checks.js';
 import { markChanged, markChangedAndRender } from './history.js';
-import { copyChoices, entryFromCopy, entrySize, nextFreeSpot, processEntry } from './parts.js';
+import { boxOnBed, copyChoices, entryFromCopy, entrySize, nextFreeSpot, processEntry } from './parts.js';
 import { renderPreview } from './preview.js';
 import { renderAll } from './render.js';
 import { clearSelection, selectedEntries } from './selection.js';
@@ -90,6 +90,29 @@ export function mirrorSelected(direction) {
       entry.mirror = mirror;
       entry.rot = normalAngle(angle);
     });
+  }
+  markChangedAndRender();
+}
+
+/**
+ * Lines the picked parts up with the first one picked, which stays still.
+ * @param {string} edge 'left', 'center', 'right' (across), or 'top', 'middle', 'bottom' (up and down)
+ */
+export function alignSelected(edge) {
+  const [anchor, ...others] = selectedEntries();
+  if (!others.length) return;
+  const target = boxOnBed(anchor);
+  for (const entry of others) {
+    const [width, height] = entrySize(entry);
+    const [x, y] = entry.pos;
+    entry.pos = {
+      left: [target[0], y],
+      center: [(target[0] + target[2]) / 2 - width / 2, y],
+      right: [target[2] - width, y],
+      top: [x, target[1]],
+      middle: [x, (target[1] + target[3]) / 2 - height / 2],
+      bottom: [x, target[3] - height],
+    }[edge];
   }
   markChangedAndRender();
 }

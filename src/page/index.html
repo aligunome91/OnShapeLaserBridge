@@ -76,6 +76,17 @@
           <button data-op="auto" class="link reset">Reset</button>
         </div>
         <p id="selNote" class="hint"></p>
+        <div id="alignRow" hidden>
+          <span class="sub" id="alignTitle"></span>
+          <div class="row">
+            <div class="seg" id="alignAcross">
+              <button data-edge="left">Left</button><button data-edge="center">Center</button><button data-edge="right">Right</button>
+            </div>
+            <div class="seg" id="alignUpDown">
+              <button data-edge="top">Top</button><button data-edge="middle">Middle</button><button data-edge="bottom">Bottom</button>
+            </div>
+          </div>
+        </div>
         <div id="edgeRow" hidden>
           <div class="inline-row"><label class="sub" for="shade">Darkness</label><input id="shade" type="range" min="10" max="100" step="5"><input id="shadeBox" type="number" min="1" max="100" step="1" aria-label="Darkness in percent"><span class="sub">%</span></div>
           <div class="inline-row" title="A line around the raster engraving gives it a cleaner edge.">

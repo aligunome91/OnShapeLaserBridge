@@ -157,7 +157,7 @@ input[type=range] { width: 100%; }
 .swatch.ignore { border-color: #b5bcc6; }
 .swatch.engrave { width: 14px; border-top: 10px solid #000; }
 
-#edgeRow, #imageBox, #textBox { margin-top: 8px; padding-top: 2px; border-top: 1px solid var(--line); }
+#edgeRow, #imageBox, #textBox, #alignRow { margin-top: 8px; padding-top: 2px; border-top: 1px solid var(--line); }
 #edgeRow .sub, #imageBox .sub, #textBox .sub { min-width: 64px; }
 #textWords { display: block; width: 100%; margin-top: 6px; padding: 3px 5px; resize: vertical; background: #fff; border: 1px solid var(--line); border-radius: 0; }
 #textFont { flex: 1; min-width: 0; }
